@@ -1,9 +1,6 @@
 package io.github.quillraven.kfgeditor.demo.fox
 
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.unit.DpSize
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.WindowPlacement
 import io.github.quillraven.kfgeditor.config.shape
 import io.github.quillraven.kfgeditor.demo.SizeCfg
 import io.github.quillraven.kfgeditor.demo.sizeOf
@@ -20,13 +17,7 @@ private const val SPRITE_DIR = "assets/fox/sprite"
 private const val PIXELS_PER_UNIT = 16f
 private const val FRAME_SECONDS = 1f / 12f
 
-fun main(): Unit = runKfgEditor(
-    foxProject(),
-    placement = WindowPlacement.Maximized,
-    size = DpSize(1440.dp, 900.dp),
-    settingsPath = "io/github/quillraven/kfgeditor/demo",
-    icon = "fox/idle_0",
-)
+fun main(): Unit = runKfgEditor(foxProject(), icon = "fox_icon.png")
 
 fun foxProject(cfgDir: String = "assets/fox/cfg"): KfgProject {
     val sprites = SpriteFiles(File(SPRITE_DIR))
@@ -95,7 +86,6 @@ fun foxProject(cfgDir: String = "assets/fox/cfg"): KfgProject {
 
 private fun SpriteFiles.idleSize(folder: String): SizeCfg? = sizeOf("$folder/idle_0", PIXELS_PER_UNIT)
 
-/** A frame that shows [sprite], if that is in the [folder] of the object. */
 private fun newFrame(folder: String, sprite: String): FrameCfg? {
     if (sprite.substringBeforeLast('/') != folder) return null
 

@@ -163,9 +163,6 @@ that your game and your editor share.
 
 ```kotlin
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.unit.DpSize
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.WindowPlacement
 import io.github.quillraven.kfgeditor.config.shape
 import io.github.quillraven.kfgeditor.project.kfgProject
 import io.github.quillraven.kfgeditor.ui.runKfgEditor
@@ -194,7 +191,7 @@ fun main() {
         }
     }
 
-    runKfgEditor(project, WindowPlacement.Maximized, DpSize(1440.dp, 900.dp), settingsPath = "mygame/editor")
+    runKfgEditor(project)
 }
 ```
 
@@ -205,6 +202,10 @@ fun main() {
 ```
 
 **5. Run it** with `./gradlew :editor:run`. `Ctrl+S` saves.
+
+`runKfgEditor` also takes an optional `icon`: the name of an image in your resources, e.g. `my_icon.png` for
+`src/main/resources/my_icon.png`, preferably square and at least 128x128 pixels. The editor remembers the window, theme
+and other view settings between starts.
 
 ## The project description
 

@@ -37,7 +37,6 @@ import java.util.Locale
 private val ROW_HEIGHT = 30.dp
 private val BUTTON_GAPS = Arrangement.spacedBy(6.dp)
 
-/** The shapes and properties of the object. */
 @Composable
 internal fun Inspector(state: EditorState, obj: EditorObject, modifier: Modifier = Modifier) {
     // another object starts at the top
@@ -51,7 +50,6 @@ internal fun Inspector(state: EditorState, obj: EditorObject, modifier: Modifier
     }
 }
 
-/** Lists the shapes of the current frame and of the object, and edits the selected one. */
 @Composable
 private fun ShapePanel(state: EditorState, obj: EditorObject) {
     val sprite = LocalSprites.current[state.frame?.sprite ?: obj.sprite] ?: return
@@ -141,7 +139,6 @@ private fun SelectionPanel(state: EditorState, obj: EditorObject, sprite: Sprite
     }
 }
 
-/** A button per field that a new shape can be stored in. */
 @Composable
 private fun AddButtons(fields: List<Pair<ShapeRole, ShapeField>>, add: (ShapeRole, ShapeField) -> Unit) {
     FlowRow(horizontalArrangement = BUTTON_GAPS, verticalArrangement = BUTTON_GAPS) {
@@ -182,7 +179,6 @@ private fun BoundsFields(state: EditorState, shape: Shape?, bounds: Bounds?, spr
     }
 }
 
-/** A number of pixels; disabled without a [value]. */
 @Composable
 private fun BoundsField(
     label: String,

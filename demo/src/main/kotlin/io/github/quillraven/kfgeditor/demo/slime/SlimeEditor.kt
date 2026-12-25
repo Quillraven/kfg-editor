@@ -1,9 +1,6 @@
 package io.github.quillraven.kfgeditor.demo.slime
 
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.unit.DpSize
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.WindowPlacement
 import io.github.quillraven.kfgeditor.config.shape
 import io.github.quillraven.kfgeditor.demo.SizeCfg
 import io.github.quillraven.kfgeditor.demo.sizeOf
@@ -20,13 +17,7 @@ private const val SPRITE_DIR = "assets/slime/sprite"
 private const val PIXELS_PER_UNIT = 32f
 private const val FRAME_SECONDS = 0.1f
 
-fun main(): Unit = runKfgEditor(
-    slimeProject(),
-    placement = WindowPlacement.Maximized,
-    size = DpSize(1440.dp, 900.dp),
-    settingsPath = "io/github/quillraven/kfgeditor/demo",
-    icon = "green-slime/idle_down_1",
-)
+fun main(): Unit = runKfgEditor(slimeProject(), icon = "slime_icon.png")
 
 fun slimeProject(cfgDir: String = "assets/slime/cfg"): KfgProject {
     val sprites = SpriteFiles(File(SPRITE_DIR))
@@ -53,7 +44,6 @@ fun slimeProject(cfgDir: String = "assets/slime/cfg"): KfgProject {
             }
             group("Loot") { +SlimeCfg::loot }
             group("Visual") { +SlimeCfg::atlasKey }
-            // follows from the sprite
             hide(SlimeCfg::size)
             derive { cfg, _ ->
                 cfg.copy(size = sprites.sizeOf("${cfg.atlasKey}/idle_down_1", PIXELS_PER_UNIT) ?: cfg.size)
@@ -78,7 +68,6 @@ fun slimeProject(cfgDir: String = "assets/slime/cfg"): KfgProject {
     }
 }
 
-/** A frame that shows [sprite], if that is in the folder of [cfg]. */
 private fun newFrame(cfg: SlimeCfg, sprite: String): KeyFrameCfg? {
     if (sprite.substringBeforeLast('/') != cfg.atlasKey) return null
 

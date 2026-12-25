@@ -9,12 +9,10 @@ import kotlin.math.roundToInt
 
 /** The part of a shape that a drag moves: an edge is -1 (left or top), 1 (right or bottom) or 0 (not at all). */
 internal data class Handle(val x: Int, val y: Int) {
-    /** The position of the handle on the [bounds]. */
     fun positionOn(bounds: Bounds): Pair<Float, Float> =
         bounds.x + bounds.width * (x + 1) / 2f to bounds.y + bounds.height * (y + 1) / 2f
 
     companion object {
-        /** A drag of it moves the whole shape. */
         val MOVE = Handle(0, 0)
     }
 }

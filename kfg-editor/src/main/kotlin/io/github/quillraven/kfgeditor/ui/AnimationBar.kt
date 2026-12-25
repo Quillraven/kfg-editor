@@ -190,7 +190,6 @@ private fun DirectionPicker(state: EditorState, obj: EditorObject, directions: L
     }
 }
 
-/** A button per side, placed where the side is, with the direction of [sides] that stands for it. */
 @Composable
 private fun CompassRose(state: EditorState, sides: Map<Side?, String>, existing: Set<String>) {
     Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {

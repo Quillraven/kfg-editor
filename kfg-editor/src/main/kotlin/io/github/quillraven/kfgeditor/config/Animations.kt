@@ -6,14 +6,12 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlin.math.roundToInt
 
-/** The direction of the frames of a game whose animations have none. */
 @PublishedApi
 internal const val NO_DIRECTION = ""
 
 /** The frames by animation type and then by direction. */
 typealias AnimationFrames<F> = Map<String, Map<String, List<F>>>
 
-/** An [ImageName] with the names of its enum values. */
 @PublishedApi
 internal class ParsedImage @PublishedApi internal constructor(val type: String, val direction: String, val frame: Int)
 
@@ -33,7 +31,6 @@ class Animations<T, F> @PublishedApi internal constructor(
     private val frameOf: ((T, String) -> JsonObject?)?,
     private val parser: ((sprite: String) -> ParsedImage?)?,
 ) {
-    /** Whether the editor can create frames from images. */
     internal val canCreateFrames: Boolean
         get() = frameOf != null
 

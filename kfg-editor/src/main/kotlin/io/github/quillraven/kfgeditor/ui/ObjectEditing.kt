@@ -42,7 +42,6 @@ private const val NEW_NAME = "new"
 
 private val FILE_NAME = Regex("[A-Za-z0-9_-]+")
 
-/** Changes the objects that the [state] shows, keeps what can be undone and saves. */
 internal class ObjectEditing(private val state: EditorState) {
     private val selection: ShapeSelection
         get() = state.selection
@@ -50,7 +49,6 @@ internal class ObjectEditing(private val state: EditorState) {
     val hasChanges: Boolean
         get() = state.loaded.objects.any { it.isChanged }
 
-    /** Why the last edit or save failed. */
     var error by mutableStateOf<String?>(null)
         private set
 
@@ -110,7 +108,6 @@ internal class ObjectEditing(private val state: EditorState) {
         state.keepFrameInRange()
     }
 
-    /** Writes the changed files; returns whether it worked. */
     fun save(): Boolean {
         try {
             state.loaded.save()
@@ -226,19 +223,16 @@ internal class ObjectEditing(private val state: EditorState) {
         state.showFrame(to)
     }
 
-    /** The sprites that a frame of the selected object can show. */
     fun frameSprites(): List<String> {
         val obj = state.selected ?: return emptyList()
         return state.spriteNames.filter { newFrame(obj, it) != null }
     }
 
-    /** The json of a new frame of [obj] that shows the [sprite], or null if it cannot show it. */
     fun newFrame(obj: EditorObject, sprite: String): JsonObject? = obj.category.newFrame(obj.content, sprite)
 
     private fun <T : Any> Category<T>.newFrame(content: ObjectContent, sprite: String): JsonObject? =
         animations?.newFrame(valueOf(content), sprite)
 
-    /** Shows the [sprite] on the current frame. */
     fun changeImage(sprite: String) {
         val list = list ?: return
         val index = state.frameIdx
@@ -280,7 +274,6 @@ internal class ObjectEditing(private val state: EditorState) {
         state.openAnimation(type)
     }
 
-    /** The sprites that show the current animation in the current direction. */
     fun currentImages(): Set<String> {
         val animations = state.selected?.category?.animations ?: return emptySet()
         return frameSprites().filterTo(mutableSetOf()) { sprite ->
@@ -292,7 +285,6 @@ internal class ObjectEditing(private val state: EditorState) {
     private fun <T : Any> Category<T>.framesFromImages(content: ObjectContent, type: String) =
         framesFromImages(valueOf(content), type)
 
-    /** Frames of [value] that show the animation [type], by direction. */
     private fun <T : Any> Category<T>.framesFromImages(value: T, type: String): Map<String, List<JsonObject>> {
         val animations = animations ?: return emptyMap()
         return state.spriteNames
@@ -310,7 +302,6 @@ internal class ObjectEditing(private val state: EditorState) {
         createFrames(obj, type, framesOf(obj, source) + framesOf(obj, type))
     }
 
-    /** The frames of the animation [type] of [obj] by direction. */
     private fun framesOf(obj: EditorObject, type: String): Map<String, List<JsonObject>> =
         obj.category.framesByDirection(obj.content.json, type, obj.animations[type]?.keys.orEmpty())
 
@@ -323,7 +314,6 @@ internal class ObjectEditing(private val state: EditorState) {
         state.showFrame(0)
     }
 
-    /** The sprites that a new object of the [category] can be made of. */
     fun newObjectSprites(category: Category<*>): List<String> {
         val names = state.objectsOfAll(category).map { it.name }.toSet()
         return state.spriteNames.filter { sprite ->
@@ -363,7 +353,6 @@ internal class ObjectEditing(private val state: EditorState) {
         return null
     }
 
-    /** The new object, with all animations that there are images for, and its file. */
     private fun <T : Any> Category<T>.tryNewObject(name: String, sprite: String): Pair<File, ObjectContent>? {
         val created = newObject?.invoke(name, sprite, state.spriteNames) ?: return null
         val file = state.project.cfgDir.resolve(created.file)
@@ -384,7 +373,6 @@ internal class ObjectEditing(private val state: EditorState) {
         return file to read(file, Json.encodeToJsonElement(serializer, derived))
     }
 
-    /** Why the [file] would not be loaded as part of this category, or null. */
     private fun Category<*>.fileProblem(file: File): String? {
         val path = file.relativeTo(state.project.cfgDir).toPath()
         val isMatch = filePatterns.any { FileSystems.getDefault().getPathMatcher("glob:$it").matches(path) }

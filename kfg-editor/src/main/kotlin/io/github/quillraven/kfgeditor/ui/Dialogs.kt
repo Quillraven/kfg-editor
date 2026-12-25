@@ -40,7 +40,6 @@ import androidx.compose.ui.unit.dp
 import io.github.quillraven.kfgeditor.config.NO_DIRECTION
 import io.github.quillraven.kfgeditor.project.Category
 
-/** What a dialog asks for. */
 internal sealed interface EditorDialog {
     data object AddFrame : EditorDialog
 
@@ -52,7 +51,6 @@ internal sealed interface EditorDialog {
 private val DIALOG_WIDTH = 560.dp
 private val GRID_HEIGHT = 320.dp
 
-/** Shows the open dialog of the [state]. */
 @Composable
 internal fun EditorDialogs(state: EditorState) {
     val close = { state.dialog = null }

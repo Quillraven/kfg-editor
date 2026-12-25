@@ -12,7 +12,6 @@ import java.io.File
 class EditorObject internal constructor(
     val category: Category<*>,
     val file: File,
-    /** Whether the file holds a list of objects. */
     internal val isInList: Boolean,
     content: ObjectContent,
     isNew: Boolean = false,
@@ -33,7 +32,6 @@ class EditorObject internal constructor(
     val propertyGroups: List<PropertyGroup>
         get() = content.propertyGroups
 
-    /** Whether the object differs from the one in its file. */
     internal val isChanged: Boolean
         get() = content.json != savedJson
 
@@ -41,13 +39,10 @@ class EditorObject internal constructor(
         savedJson = content.json
     }
 
-    /** Whether the object or one of its frames has a shape of the [role]. */
     internal fun has(role: ShapeRole): Boolean = role in content.roles
 }
 
-/** Everything that is read from the config [json] of an object. */
 internal class ObjectContent(
-    /** The decoded [json], an instance of the config class of the category. */
     val value: Any,
     val json: JsonObject,
     val name: String,
@@ -70,7 +65,6 @@ class Frame internal constructor(val sprite: String, val millis: Int, val shapes
  */
 internal data class ShapeId(val field: String, val index: Int, val isFrameShape: Boolean)
 
-/** A shape on a sprite, with its [bounds] in config units. */
 class Shape internal constructor(
     val role: ShapeRole,
     val geometry: Geometry,
@@ -87,7 +81,6 @@ data class Bounds(val x: Float, val y: Float, val width: Float = 0f, val height:
     val area: Float
         get() = width * height
 
-    /** Whether the two have a common point. */
     fun intersects(other: Bounds): Boolean =
         x <= other.x + other.width && other.x <= x + width && y <= other.y + other.height && other.y <= y + height
 

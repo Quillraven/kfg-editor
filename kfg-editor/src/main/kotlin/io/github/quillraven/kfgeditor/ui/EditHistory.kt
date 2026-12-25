@@ -10,7 +10,6 @@ import io.github.quillraven.kfgeditor.config.ObjectContent
  */
 internal class Change(val obj: EditorObject, val before: ObjectContent?, val after: ObjectContent, val mergeKey: Any?)
 
-/** The edits that can be undone and redone. */
 internal class EditHistory {
     private val undoStack = mutableStateListOf<Change>()
     private val redoStack = mutableStateListOf<Change>()

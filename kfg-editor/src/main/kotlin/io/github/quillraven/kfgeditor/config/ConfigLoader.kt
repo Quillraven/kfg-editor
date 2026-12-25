@@ -10,13 +10,11 @@ import kotlinx.serialization.json.JsonObject
 import java.io.File
 import java.nio.file.FileSystems
 
-/** The objects of a project and the files that could not be read. */
 class LoadedProject internal constructor(objects: List<EditorObject>, val problems: List<String>) {
     private val all = mutableStateListOf<EditorObject>().apply { addAll(objects) }
     val objects: List<EditorObject>
         get() = all
 
-    /** Adds a new object at the end. */
     internal fun add(obj: EditorObject) {
         all.add(obj)
     }
@@ -42,7 +40,6 @@ fun KfgProject.load(): LoadedProject {
     return LoadedProject(objects, problems)
 }
 
-/** The files in [cfgDir] that belong to this category. */
 fun Category<*>.files(cfgDir: File): List<File> {
     val matchers = filePatterns.map { FileSystems.getDefault().getPathMatcher("glob:$it") }
     return cfgDir.walkTopDown()

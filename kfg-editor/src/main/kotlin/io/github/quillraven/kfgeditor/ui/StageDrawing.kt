@@ -20,7 +20,6 @@ import io.github.quillraven.kfgeditor.config.Bounds
 import io.github.quillraven.kfgeditor.config.Geometry
 import io.github.quillraven.kfgeditor.config.Shape
 
-/** The background behind the [sprite]. */
 internal fun DrawScope.drawBackground(background: StageBackground, sprite: ImageBitmap, placement: SpritePlacement) {
     val bottomRight = placement.toStage(sprite.width.toFloat(), sprite.height.toFloat())
     // a square of the checkerboard is a pixel of the sprite, or several ones if they are too small to tell apart
@@ -134,7 +133,6 @@ internal fun DrawScope.drawShape(
     }
 }
 
-/** A square on every handle that resizes the shape of this geometry. */
 internal fun DrawScope.drawHandles(geometry: Geometry, bounds: Bounds, placement: SpritePlacement) {
     val side = 7.dp.toPx()
     geometry.resizeHandles.forEach { handle ->

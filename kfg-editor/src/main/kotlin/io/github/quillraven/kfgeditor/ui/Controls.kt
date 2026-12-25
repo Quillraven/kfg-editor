@@ -60,7 +60,6 @@ internal object EditorIcons {
     ).addPath(PathParser().parsePathString(path).toNodes(), fill = SolidColor(Color.White)).build()
 }
 
-/** A button that does something when it is clicked. */
 @Composable
 internal fun EditorButton(
     onClick: () -> Unit,
@@ -72,7 +71,6 @@ internal fun EditorButton(
     ButtonFrame(click, isHighlighted = false, isEnabled, modifier, content)
 }
 
-/** A button that switches something on and off; it is highlighted while it is on. */
 @Composable
 internal fun EditorToggle(
     isOn: Boolean,
@@ -84,7 +82,6 @@ internal fun EditorToggle(
     ButtonFrame(toggle, isHighlighted = isOn, isEnabled = true, modifier, content)
 }
 
-/** A button for one of several options; the selected one is highlighted. */
 @Composable
 internal fun EditorChoice(
     isSelected: Boolean,
@@ -97,7 +94,6 @@ internal fun EditorChoice(
     ButtonFrame(select, isHighlighted = isSelected, isEnabled, modifier, content)
 }
 
-/** The look of all buttons; [interaction] is what makes one react to clicks. */
 @Composable
 private fun ButtonFrame(
     interaction: Modifier,
@@ -129,7 +125,6 @@ internal fun EditorIconButton(icon: ImageVector, description: String, onClick: (
     }
 }
 
-/** Shows the [text] while the mouse rests on the [content]. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun Tooltip(text: String, content: @Composable () -> Unit) {
@@ -148,7 +143,6 @@ internal fun Tooltip(text: String, content: @Composable () -> Unit) {
     )
 }
 
-/** A tab that fills its share of the row. */
 @Composable
 internal fun RowScope.EditorTab(isSelected: Boolean, onClick: () -> Unit, content: @Composable RowScope.() -> Unit) {
     Box(
@@ -177,7 +171,6 @@ internal fun MutedText(text: String, modifier: Modifier = Modifier) {
     Text(text, modifier, color = EditorTheme.colors.muted, fontSize = TextSize.label)
 }
 
-/** A row of a list that is highlighted while it is [isSelected]. */
 @Composable
 internal fun ListRow(
     isSelected: Boolean,

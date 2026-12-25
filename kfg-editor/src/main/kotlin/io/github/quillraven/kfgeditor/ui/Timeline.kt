@@ -73,7 +73,6 @@ internal fun Timeline(state: EditorState) {
     }
 }
 
-/** Changes the order, number and length of the frames. */
 @Composable
 private fun FrameTools(state: EditorState) {
     val (frames) = state

@@ -101,7 +101,6 @@ internal fun EditorTextField(
     )
 }
 
-/** A button with the [text] that opens a menu with the [choices]. */
 @Composable
 internal fun <T> EditorDropdown(
     text: String,

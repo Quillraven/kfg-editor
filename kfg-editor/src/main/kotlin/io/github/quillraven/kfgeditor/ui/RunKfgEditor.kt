@@ -35,31 +35,35 @@ import java.awt.event.WindowAdapter
 import java.awt.event.WindowEvent
 import java.util.prefs.Preferences
 
+/** Where the settings are kept in the user's [Preferences]. */
+private const val SETTINGS_NODE = "io/github/quillraven/kfgeditor"
+
 /**
  * Opens the window of the editor for the [project] and returns when it is closed. At the first start, the window has
  * this [placement]; [size] is the one of a floating window, e.g. after it is no longer maximized. Later starts restore
  * what the user had.
  *
- * [settingsPath] is the node of the user's [Preferences] that keeps the settings, e.g. `com/example/editor`. Projects
- * with the same path share the window, the theme and the stage background; the other settings are kept per project title.
+ * The window, the theme and the stage background are the same for every project of the user. The pixel grid and the
+ * list views are kept per project title.
  *
- * [icon] is the image in the sprite folder, without its extension, that the window shows as its icon.
+ * [icon] is the name of an image in your resources that the window shows as its icon, e.g. `my_icon.png` for
+ * `src/main/resources/my_icon.png`. Use a square PNG of at least 128x128 pixels; it is shown as it is. Without it, the
+ * window has the icon of the editor. A name that matches no resource is an error.
  */
 @OptIn(ExperimentalComposeUiApi::class) // the v2 window API, as the one of v1 shrinks the window on Linux
 fun runKfgEditor(
     project: KfgProject,
-    placement: WindowPlacement,
-    size: DpSize,
-    settingsPath: String,
+    placement: WindowPlacement = WindowPlacement.Maximized,
+    size: DpSize = DpSize(1920.dp, 1080.dp),
     icon: String? = null,
 ) {
     val state = EditorState(project, project.load())
     val sprites = Sprites(SpriteFiles(project.spriteDir))
-    val windowIcon = icon?.let(sprites::windowIcon)
-    val preferences = Preferences.userRoot().node(settingsPath)
+    val windowIcon = windowIcon(icon)
+    val preferences = Preferences.userRoot().node(SETTINGS_NODE)
     // a node name must not contain a slash and has a maximum length
     val projectNode = project.title.replace('/', '_').take(Preferences.MAX_NAME_LENGTH)
-    val settings = EditorSettings(global = preferences, project = preferences.node(projectNode))
+    val settings = EditorSettings(global = preferences, project = preferences.node("projects").node(projectNode))
 
     application {
         val startPlacement = remember { settings.windowPlacement(placement) }
@@ -113,7 +117,6 @@ private fun WindowState.handleKey(event: KeyEvent): Boolean {
     return true
 }
 
-/** Asks what happens to the unsaved changes before the window closes. */
 @Composable
 private fun UnsavedDialog(state: EditorState, settings: EditorSettings, exit: () -> Unit) {
     EditorTheme(settings.isDarkTheme) {

@@ -40,10 +40,8 @@ import io.github.quillraven.kfgeditor.config.EditorObject
 import io.github.quillraven.kfgeditor.config.Geometry
 import io.github.quillraven.kfgeditor.project.Category
 
-/** Identifies the search field in tests. */
 internal const val SEARCH_TAG = "search"
 
-/** The name, marked if the object has unsaved changes. */
 private val EditorObject.displayName: String
     get() = if (isChanged) "• $name" else name
 

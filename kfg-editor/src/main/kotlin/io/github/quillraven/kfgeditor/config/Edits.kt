@@ -13,7 +13,6 @@ import kotlinx.serialization.json.float
 import kotlinx.serialization.json.jsonPrimitive
 import kotlin.math.roundToInt
 
-/** The frames of the animation [type] in one [direction]. */
 internal data class FrameList(val type: String, val direction: String)
 
 /** This object with the [value] of the [key]; null removes it. */
@@ -48,7 +47,6 @@ private fun Category<*>.withFrame(
     if (i == index) change(frame) else frame
 })
 
-/** The field of the [role] that stores shapes of the [geometry] in [field]. */
 private fun ShapeRole.fieldOf(geometry: Geometry, field: String): ShapeField =
     fields.first { it.geometry == geometry && it.name == field }
 
@@ -62,7 +60,6 @@ private fun shapeJson(geometry: Geometry, bounds: Bounds, old: JsonObject?): Jso
     return JsonObject(old.orEmpty() + values.mapValues { JsonPrimitive(it.value) })
 }
 
-/** The shape items that the [owner] json stores in the [field], which holds one or a list of them. */
 private fun shapeItems(owner: JsonObject, field: String): List<JsonElement> = when (val json = owner[field]) {
     null, JsonNull -> emptyList()
     is JsonArray -> json
@@ -157,7 +154,6 @@ internal fun <T : Any> Category<T>.withPastedShapes(
     return result to ids
 }
 
-/** Gives every frame of the [list] the frame shapes of the frame [source]. */
 internal fun Category<*>.withShapesOnAllFrames(json: JsonObject, list: FrameList, source: Int): JsonObject {
     val fields = frameShapeFields()
     val frames = frames(json, list)
@@ -171,14 +167,12 @@ private fun Category<*>.frameShapeFields(): List<ShapeField> {
     return shapeRoles.flatMap { it.fields }.filter { it.owner == descriptor && it.locate == null }
 }
 
-/** Moves the frame at [from] to the index [to]. */
 internal fun Category<*>.withMovedFrame(json: JsonObject, list: FrameList, from: Int, to: Int): JsonObject {
     val frames = frames(json, list).toMutableList()
     frames.add(to, frames.removeAt(from))
     return withFrames(json, list, frames)
 }
 
-/** Repeats the frame at [index], with its shapes, right after it. */
 internal fun Category<*>.withDuplicatedFrame(json: JsonObject, list: FrameList, index: Int): JsonObject {
     val frames = frames(json, list).toMutableList()
     frames.add(index + 1, frames[index])
@@ -194,7 +188,6 @@ internal fun Category<*>.withImage(json: JsonObject, list: FrameList, index: Int
     return withFrame(json, list, index) { frame -> JsonObject(frame + (newFrame - seconds)) }
 }
 
-/** Inserts the [frame] right after the one at [index]. */
 internal fun Category<*>.withInsertedFrame(
     json: JsonObject,
     list: FrameList,
@@ -224,7 +217,6 @@ internal fun Category<*>.withAnimation(
     return json.with(field, inEnumOrder(types, map.getElementDescriptor(0)))
 }
 
-/** The frames of the animation [type] by direction. */
 internal fun Category<*>.framesByDirection(
     json: JsonObject,
     type: String,

@@ -77,7 +77,6 @@ internal class EditorState(val project: KfgProject, val loaded: LoadedProject) {
         }
     }
 
-    /** What is wrong with which object. */
     val objectProblems: List<Pair<EditorObject, String>> by derivedStateOf {
         checks.flatMap { [obj, problems] -> problems.value.map { obj to it } }
     }
@@ -95,7 +94,6 @@ internal class EditorState(val project: KfgProject, val loaded: LoadedProject) {
     val frame: Frame?
         get() = frames.getOrNull(frameIdx)
 
-    /** Whether the selected animation or direction is not created yet. */
     val isMissingFrames: Boolean
         get() = animation != null && frames.isEmpty()
 
@@ -106,7 +104,6 @@ internal class EditorState(val project: KfgProject, val loaded: LoadedProject) {
         objectsOf(category).firstOrNull()?.let(::open)
     }
 
-    /** The objects of the [category] whose name contains the [query]. */
     fun objectsOf(category: Category<*>): List<EditorObject> = matches[category].orEmpty()
 
     /** All objects of the [category], also the ones that the search hides. */
@@ -118,7 +115,6 @@ internal class EditorState(val project: KfgProject, val loaded: LoadedProject) {
         query.clearText()
     }
 
-    /** Shows no object, e.g. after the only one of a category was removed. */
     fun close() {
         selected = null
         animation = null
@@ -172,7 +168,6 @@ internal class EditorState(val project: KfgProject, val loaded: LoadedProject) {
         showFrame(index.mod(frames.size))
     }
 
-    /** Shows the frame after the current one, after the last one the first one. */
     fun showNextFrame() {
         if (frames.size < 2) return
 
@@ -199,7 +194,6 @@ internal class EditorState(val project: KfgProject, val loaded: LoadedProject) {
         selection.hovered = null
     }
 
-    /** Moves to the last frame if the current one no longer exists. */
     fun keepFrameInRange() {
         frameIdx = frameIdx.coerceIn(0, (frames.size - 1).coerceAtLeast(0))
         selection.hovered = null

@@ -11,7 +11,6 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.round
 import kotlin.math.min
 
-/** The screen pixels per sprite pixel that the stage can show. */
 internal val ZOOM_RANGE = 1..64
 
 /** Where the stage draws a sprite: its top left corner [origin] and the size of a sprite pixel. */
@@ -19,7 +18,6 @@ internal class SpritePlacement(val origin: IntOffset, val scale: Int) {
     fun toStage(x: Float, y: Float) = Offset(origin.x + x * scale, origin.y + y * scale)
 }
 
-/** How large the stage shows a sprite and where. */
 internal class StageViewState {
     /** The screen pixels per sprite pixel, or null to fit the sprite into the stage. */
     var zoom by mutableStateOf<Int?>(null)
@@ -40,7 +38,6 @@ internal class StageViewState {
         this.margin = margin
     }
 
-    /** The screen pixels per pixel of a sprite of the [size]. */
     fun scale(size: IntSize): Int = zoom ?: min(
         (stageSize.width - margin * 2) / size.width,
         (stageSize.height - margin * 2) / size.height,
@@ -71,7 +68,6 @@ internal class StageViewState {
         pan = limit(anchor - (anchor - pan) * (newZoom.toFloat() / oldZoom), size)
     }
 
-    /** Fits the sprite into the center of the stage. */
     fun reset() {
         zoom = null
         pan = Offset.Zero

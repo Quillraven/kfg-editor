@@ -30,7 +30,6 @@ class ConfigLoaderTest {
 
     private fun LoadedProject.singleObject(): EditorObject = objects.single()
 
-    /** The shapes of the first frame of the standing clip. */
     private fun EditorObject.frameShapes(): List<Shape> =
         animations.getValue("STAND").getValue(NO_DIRECTION).first().shapes
 

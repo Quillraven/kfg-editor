@@ -22,7 +22,6 @@ enum class Geometry { RECT, CIRCLE, ELLIPSE, POINT }
  */
 class ShapeRole internal constructor(val name: String, val color: Color, internal val fields: List<ShapeField>)
 
-/** The field [name] of the config class [owner] that stores the shapes of a [geometry]. */
 @PublishedApi
 internal class ShapeField(
     val geometry: Geometry,
@@ -31,7 +30,6 @@ internal class ShapeField(
     val locate: ((owner: Any, animation: String, frameIdx: Int) -> List<Bounds>)? = null,
     val store: ((owner: Any, animation: String, frameIdx: Int, bounds: Bounds?) -> Any?)? = null,
 ) {
-    /** Whether the field holds several shapes. */
     val isList: Boolean
         get() = owner.getElementDescriptor(owner.getElementIndex(name)).kind == StructureKind.LIST
 }
@@ -102,7 +100,6 @@ class ShapeRoleBuilder internal constructor() {
     }
 }
 
-/** The shapes of this role that the config object [json] of the class [owner] stores. */
 internal fun ShapeRole.readShapes(json: JsonObject, owner: SerialDescriptor, isFrameShape: Boolean): List<Shape> =
     fields
         .filter { it.owner == owner && it.locate == null }

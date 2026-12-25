@@ -25,7 +25,6 @@ fun LoadedProject.save() {
     }
 }
 
-/** The new content of each of the [objects] of this category whose derived values are outdated. */
 private fun <T : Any> Category<T>.derive(objects: List<EditorObject>): List<Pair<EditorObject, ObjectContent>> {
     val byName = objects.associate { it.name to valueOf(it.content) }
     return objects.mapNotNull { obj ->
@@ -42,15 +41,12 @@ private fun <T : Any> Category<T>.derive(objects: List<EditorObject>): List<Pair
     }
 }
 
-/** The decoded object of a [content] of this category. */
 @Suppress("UNCHECKED_CAST")
 internal fun <T : Any> Category<T>.valueOf(content: ObjectContent): T = content.value as T
 
-/** [value] with the values that follow from others, see [Category.derivations]. */
 internal fun <T : Any> Category<T>.derive(value: T, find: (String) -> T?): T =
     derivations.fold(value) { current, derivation -> derivation(current, find) }
 
-/** Writes the [objects] of the [file], as a list if the file holds one. */
 private fun <T : Any> Category<T>.write(file: File, objects: List<EditorObject>) {
     val values = objects.map { valueOf(it.content) }
     val text = when {

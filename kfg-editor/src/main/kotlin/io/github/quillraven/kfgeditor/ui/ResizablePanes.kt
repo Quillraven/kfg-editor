@@ -30,7 +30,6 @@ import java.awt.Cursor
 
 private val RESIZE_CURSOR = PointerIcon(Cursor(Cursor.E_RESIZE_CURSOR))
 
-/** A [center] between two panes whose width changes by dragging the divider next to them. */
 @Composable
 internal fun ResizablePanes(
     leftPane: @Composable (Modifier) -> Unit,

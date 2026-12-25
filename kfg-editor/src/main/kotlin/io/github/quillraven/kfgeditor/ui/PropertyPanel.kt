@@ -124,7 +124,6 @@ private fun ValueEditor(
 
         choices != null -> EditorDropdown(
             text = value.toText(type),
-            // null unsets the value
             choices = listOf(null) + choices,
             label = { choice -> if (choice == null) "–" else JsonPrimitive(choice).toText(type) },
             onChoose = { choice -> onChange(choice?.let(::JsonPrimitive), null) },
@@ -159,7 +158,6 @@ private val SerialDescriptor.textInput: TextInput
         else -> TextInput.ANY
     }
 
-/** The [text] as a value of this primitive type, or null if it is none. */
 private fun SerialDescriptor.parse(text: String): JsonPrimitive? = when (kind) {
     PrimitiveKind.STRING -> JsonPrimitive(text)
     PrimitiveKind.INT, PrimitiveKind.LONG -> text.toLongOrNull()?.let(::JsonPrimitive)
@@ -220,7 +218,6 @@ private fun ListProperty(state: EditorState, property: Property) {
     EditorButton(onClick = { update(items + itemType.newItem(property.options)) }) { Text("Add to ${name.toLabel()}") }
 }
 
-/** A first value of this type for a new list item. */
 private fun SerialDescriptor.newItem(options: List<String>?): JsonElement = when (kind) {
     SerialKind.ENUM -> JsonPrimitive(getElementName(0))
     PrimitiveKind.STRING -> JsonPrimitive(options?.firstOrNull().orEmpty())

@@ -23,7 +23,6 @@ internal enum class StageBackground(val color: Color, val grid: Color, val secon
     CHECKERBOARD(Color.White, grid = Color(0x1f000000), secondColor = Color(0xffd9d9d9)),
 }
 
-/** The value stored under the [key], or [default] if there is none with that name. */
 private inline fun <reified E : Enum<E>> Preferences.getEnum(key: String, default: E): E {
     val name = get(key, null)
     return enumEntries<E>().firstOrNull { it.name == name } ?: default
@@ -52,10 +51,8 @@ internal class EditorSettings(private val global: Preferences, private val proje
         project.putBoolean(GRID_VIEW + category.name, isGrid)
     }
 
-    /** How the window was shown the last time, or [default] at the first start. */
     fun windowPlacement(default: WindowPlacement): WindowPlacement = global.getEnum(WINDOW_PLACEMENT, default)
 
-    /** The size that the window had the last time that it was floating, or [default] if it never was. */
     fun windowSize(default: DpSize): DpSize = DpSize(
         global.getFloat(WINDOW_WIDTH, default.width.value).dp,
         global.getFloat(WINDOW_HEIGHT, default.height.value).dp,

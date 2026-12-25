@@ -18,7 +18,6 @@ import kotlin.math.roundToInt
 
 internal val LocalSprites = staticCompositionLocalOf<Sprites> { error("No sprites") }
 
-/** A sprite and the part of it that has [visibleBounds] pixels. */
 internal class Sprite(val image: ImageBitmap) {
     val visibleBounds: IntRect by lazy {
         val pixels = image.toPixelMap()
@@ -32,16 +31,13 @@ internal class Sprite(val image: ImageBitmap) {
     }
 }
 
-/** Loads each sprite of the [files] once. */
 internal class Sprites(private val files: SpriteFiles) {
     private val sprites = mutableMapOf<String, Sprite?>()
 
-    /** The sprite called [name], or null if it has no file. */
     operator fun get(name: String): Sprite? = sprites.getOrPut(name) {
         files[name]?.let { Sprite(Image.makeFromEncoded(it.readBytes()).toComposeImageBitmap()) }
     }
 
-    /** The smallest rectangle with the visible pixels of all sprites called [names]. */
     fun visibleBounds(names: List<String>): IntRect? = names.mapNotNull { get(it)?.visibleBounds }
         .reduceOrNull { all, bounds -> all.union(bounds) }
 }

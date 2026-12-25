@@ -39,7 +39,6 @@ data class SlimeCfg(
     val keyFrames: Map<AnimationType, Map<Direction, List<KeyFrameCfg>>> = emptyMap(),
 )
 
-/** A still image that does not move. */
 @Serializable
 data class PropCfg(
     val atlasKey: String,

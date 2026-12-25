@@ -51,7 +51,6 @@ import io.github.quillraven.kfgeditor.config.Bounds
 import io.github.quillraven.kfgeditor.config.EditorObject
 import io.github.quillraven.kfgeditor.config.Geometry
 
-/** How far from a handle a drag still resizes the shape. */
 private val HANDLE_REACH = 6.dp
 
 /** Identifies the canvas with the sprite, which has no text, in tests. */
@@ -180,10 +179,8 @@ internal fun Stage(state: EditorState, settings: EditorSettings, obj: EditorObje
     }
 }
 
-/** This rectangle between two corners, whichever they are. */
 private fun Rect.normalized() = Rect(minOf(left, right), minOf(top, bottom), maxOf(left, right), maxOf(top, bottom))
 
-/** Shows and hides the shapes of each role. */
 @Composable
 private fun ShapeToggles(state: EditorState, obj: EditorObject, modifier: Modifier) {
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(6.dp)) {

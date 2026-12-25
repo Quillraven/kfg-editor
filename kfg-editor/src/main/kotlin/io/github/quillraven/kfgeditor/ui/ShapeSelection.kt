@@ -15,13 +15,11 @@ private const val POINT_PICK_MARGIN = 2f
 /** A drag of the [handle] of [shapes], each with its bounds in sprite pixels when the drag started. */
 internal class ShapeDrag(val shapes: List<Pair<Shape, Bounds>>, val handle: Handle, val spriteHeight: Int)
 
-/** The shapes of the [state] that are selected, hovered, hidden or copied. */
 internal class ShapeSelection(private val state: EditorState) {
     private var ids by mutableStateOf(emptySet<ShapeId>())
     val selected: List<Shape>
         get() = state.shapes.filter { it.id in ids }
 
-    /** The selected shape if it is the only one. */
     val single: Shape?
         get() = selected.singleOrNull()
     var copied = emptyList<Shape>()

@@ -145,7 +145,6 @@ private fun Problems(state: EditorState) {
     }
 }
 
-/** A line along the bottom edge. */
 internal fun Modifier.bottomLine(color: Color, thickness: Dp = 1.dp): Modifier = drawBehind {
     val y = size.height - thickness.toPx() / 2
     drawLine(color, Offset(0f, y), Offset(size.width, y), thickness.toPx())

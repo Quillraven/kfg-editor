@@ -18,7 +18,6 @@ class KfgProject internal constructor(
     val pixelsPerUnit: Float,
     val categories: List<Category<*>>,
 ) {
-    /** Converts [bounds] in pixels of a sprite that is [spriteHeight] pixels high to config units. */
     internal fun toUnits(bounds: Bounds, spriteHeight: Int): Bounds {
         val (x, y, width, height) = bounds
         return Bounds(
@@ -29,7 +28,6 @@ class KfgProject internal constructor(
         )
     }
 
-    /** Converts [bounds] in config units to pixels of a sprite that is [spriteHeight] pixels high. */
     internal fun toPixels(bounds: Bounds, spriteHeight: Int): Bounds {
         val (x, y, width, height) = bounds
         return Bounds(

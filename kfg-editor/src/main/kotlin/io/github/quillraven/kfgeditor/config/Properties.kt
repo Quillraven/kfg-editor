@@ -24,7 +24,6 @@ class Property internal constructor(
     val value: JsonElement?,
     val isSet: Boolean,
     internal val path: PropertyPath,
-    /** The choices of a text field or of the items of a list. */
     val options: List<String>?,
 )
 
@@ -36,7 +35,6 @@ internal data class PropertyPath(val field: String, val key: String? = null) {
     }
 }
 
-/** The property groups of a category and the paths that belong to none of them. */
 internal class PropertyLayout(
     private val owner: SerialDescriptor,
     private val groups: Map<String, List<PropertyPath>>,
@@ -74,13 +72,11 @@ class GroupBuilder<T> internal constructor(private val owner: SerialDescriptor) 
         paths += owner.pathsOf(name)
     }
 
-    /** Adds a property for each of the [keys] of the field [map]. */
     fun <K : Enum<K>> keys(map: KProperty1<T, Map<K, *>>, vararg keys: K) {
         paths += owner.pathsOf(map.name, keys.asList())
     }
 }
 
-/** The paths of all fields of this config class. */
 internal fun SerialDescriptor.allPaths(): List<PropertyPath> = elementNames.flatMap(::pathsOf)
 
 internal fun SerialDescriptor.pathsOf(field: String): List<PropertyPath> {
