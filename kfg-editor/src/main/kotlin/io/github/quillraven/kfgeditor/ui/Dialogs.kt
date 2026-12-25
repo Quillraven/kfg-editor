@@ -1,0 +1,191 @@
+package io.github.quillraven.kfgeditor.ui
+
+import androidx.compose.foundation.VerticalScrollbar
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.rememberScrollbarAdapter
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import io.github.quillraven.kfgeditor.config.NO_DIRECTION
+import io.github.quillraven.kfgeditor.project.Category
+
+/** What a dialog asks for. */
+internal sealed interface EditorDialog {
+    data object AddFrame : EditorDialog
+
+    data object ChangeImage : EditorDialog
+
+    class NewObject(val category: Category<*>) : EditorDialog
+}
+
+private val DIALOG_WIDTH = 560.dp
+private val GRID_HEIGHT = 320.dp
+
+/** Shows the open dialog of the [state]. */
+@Composable
+internal fun EditorDialogs(state: EditorState) {
+    val close = { state.dialog = null }
+    when (val dialog = state.dialog) {
+        null -> Unit
+        EditorDialog.AddFrame -> ImageDialog(state, "Add a frame", close, state.editing::addFrame)
+        EditorDialog.ChangeImage -> ImageDialog(state, "Change the image", close, state.editing::changeImage)
+        is EditorDialog.NewObject -> NewObjectDialog(state, dialog.category, close)
+    }
+}
+
+private fun fileName(sprite: String) = sprite.substringAfterLast('/')
+
+/**
+ * A click on an image chooses it. At first, only the images of the current animation and direction are shown, and the
+ * text field filters by file name.
+ */
+@Composable
+private fun ImageDialog(state: EditorState, title: String, close: () -> Unit, choose: (String) -> Unit) {
+    val sprites = remember { state.editing.frameSprites() }
+    val current = remember { state.editing.currentImages() }
+    var isOnlyCurrent by remember { mutableStateOf(current.isNotEmpty()) }
+    val filter = rememberTextFieldState()
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { focus.requestFocus() }
+
+    AlertDialog(
+        onDismissRequest = close,
+        title = { Text(title) },
+        text = {
+            Column(Modifier.width(DIALOG_WIDTH), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedTextField(
+                    state = filter,
+                    modifier = Modifier.fillMaxWidth().focusRequester(focus),
+                    label = { Text("Filter") },
+                    lineLimits = TextFieldLineLimits.SingleLine,
+                )
+                if (current.isNotEmpty()) {
+                    val animation = listOfNotNull(state.animation, state.direction.takeIf { it != NO_DIRECTION })
+                    EditorToggle(isOn = isOnlyCurrent, onClick = { isOnlyCurrent = !isOnlyCurrent }) {
+                        Text("Only ${animation.joinToString(" ") { it.toLabel().lowercase() }}")
+                    }
+                }
+                val query = filter.text.toString().trim()
+                // a new filter starts again, at the current image if it is one of the matches
+                key(query, isOnlyCurrent) {
+                    val matches = sprites.filter {
+                        (!isOnlyCurrent || it in current) && fileName(it).contains(query, ignoreCase = true)
+                    }
+                    val index = matches.indexOf(state.frame?.sprite).coerceAtLeast(0)
+                    ImageGrid(matches, state.frame?.sprite, label = ::fileName, firstVisible = index) {
+                        choose(it)
+                        close()
+                    }
+                }
+            }
+        },
+        confirmButton = {},
+        dismissButton = { EditorButton(onClick = close) { Text("Cancel") } },
+    )
+}
+
+@Composable
+private fun NewObjectDialog(state: EditorState, category: Category<*>, close: () -> Unit) {
+    val sprites = remember { state.editing.newObjectSprites(category) }
+    val name = rememberTextFieldState()
+    var sprite by remember { mutableStateOf<String?>(null) }
+    var problem by remember { mutableStateOf<String?>(null) }
+
+    AlertDialog(
+        onDismissRequest = close,
+        title = { Text("New object in ${category.name}") },
+        text = {
+            Column(Modifier.width(DIALOG_WIDTH), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                if (category.isNamedByFile) {
+                    OutlinedTextField(name, label = { Text("Name") }, lineLimits = TextFieldLineLimits.SingleLine)
+                }
+                MutedText("Choose the images to start with. Nothing is copied from existing objects.")
+                if (sprites.isEmpty()) {
+                    MutedText("There is no image that a new object can be made of.")
+                } else {
+                    ImageGrid(sprites, selected = sprite, label = { it.removeSuffix("/idle_down_1") }) { sprite = it }
+                }
+                problem?.let { Text(it, color = EditorTheme.colors.warning) }
+            }
+        },
+        confirmButton = {
+            EditorButton(
+                onClick = {
+                    sprite?.let {
+                        problem = state.editing.createObject(category, name.text.toString().trim(), it)
+                        if (problem == null) close()
+                    }
+                },
+                isEnabled = sprite != null,
+            ) { Text("Create") }
+        },
+        dismissButton = { EditorButton(onClick = close) { Text("Cancel") } },
+    )
+}
+
+@Composable
+private fun ImageGrid(
+    sprites: List<String>,
+    selected: String?,
+    label: (String) -> String,
+    firstVisible: Int = 0,
+    onClick: (String) -> Unit,
+) {
+    val scroll = rememberLazyGridState(initialFirstVisibleItemIndex = firstVisible)
+    Box(Modifier.width(DIALOG_WIDTH).height(GRID_HEIGHT)) {
+        LazyVerticalGrid(
+            columns = GridCells.Adaptive(104.dp),
+            state = scroll,
+            modifier = Modifier.fillMaxSize().padding(end = 14.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            items(sprites) { sprite ->
+                val line = if (sprite == selected) EditorTheme.colors.accent else EditorTheme.colors.line
+                Column(
+                    modifier = Modifier
+                        .clip(CORNERS)
+                        .border(1.dp, line, CORNERS)
+                        .clickable { onClick(sprite) }
+                        .padding(5.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    SpriteThumbnail(sprite, Modifier.size(80.dp, 56.dp))
+                    Text(label(sprite), fontSize = TextSize.caption, maxLines = 1, overflow = TextOverflow.StartEllipsis)
+                }
+            }
+        }
+        VerticalScrollbar(rememberScrollbarAdapter(scroll), Modifier.align(Alignment.CenterEnd).fillMaxHeight())
+    }
+}

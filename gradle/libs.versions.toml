@@ -1,0 +1,21 @@
+[versions]
+jvmToolchainVersion = "17"
+kotlinVersion = "2.5.0"
+kotlinxSerializationVersion = "1.13.0"
+composeVersion = "1.13.0"
+
+[libraries]
+kotlinGradlePlugin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlinVersion" }
+kotlinxSerializationJson = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinxSerializationVersion" }
+composeFoundation = { module = "org.jetbrains.compose.foundation:foundation", version.ref = "composeVersion" }
+composeMaterial3 = { module = "org.jetbrains.compose.material3:material3", version.ref = "composeVersion" }
+composeUi = { module = "org.jetbrains.compose.ui:ui", version.ref = "composeVersion" }
+composeUiTest = { module = "org.jetbrains.compose.ui:ui-test", version.ref = "composeVersion" }
+
+[bundles]
+composeBundle = ["composeFoundation", "composeMaterial3", "composeUi"]
+
+[plugins]
+kotlinJvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlinVersion" }
+kotlinCompose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlinVersion" }
+kotlinSerialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlinVersion" }

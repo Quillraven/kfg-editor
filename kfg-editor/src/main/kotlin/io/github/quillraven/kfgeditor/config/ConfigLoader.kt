@@ -1,0 +1,83 @@
+package io.github.quillraven.kfgeditor.config
+
+import androidx.compose.runtime.mutableStateListOf
+import io.github.quillraven.kfgeditor.project.Category
+import io.github.quillraven.kfgeditor.project.KfgProject
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import java.io.File
+import java.nio.file.FileSystems
+
+/** The objects of a project and the files that could not be read. */
+class LoadedProject internal constructor(objects: List<EditorObject>, val problems: List<String>) {
+    private val all = mutableStateListOf<EditorObject>().apply { addAll(objects) }
+    val objects: List<EditorObject>
+        get() = all
+
+    /** Adds a new object at the end. */
+    internal fun add(obj: EditorObject) {
+        all.add(obj)
+    }
+
+    internal fun remove(obj: EditorObject) {
+        all.remove(obj)
+    }
+}
+
+/** Reads the objects of all categories; a file that cannot be read becomes a problem instead. */
+fun KfgProject.load(): LoadedProject {
+    val problems = mutableListOf<String>()
+    val objects = categories.flatMap { category ->
+        category.files(cfgDir).flatMap { file ->
+            try {
+                category.readFile(file)
+            } catch (e: IllegalArgumentException) {
+                problems += "${file.name}: ${e.message}"
+                emptyList()
+            }
+        }
+    }
+    return LoadedProject(objects, problems)
+}
+
+/** The files in [cfgDir] that belong to this category. */
+fun Category<*>.files(cfgDir: File): List<File> {
+    val matchers = filePatterns.map { FileSystems.getDefault().getPathMatcher("glob:$it") }
+    return cfgDir.walkTopDown()
+        .filter { file -> file.isFile && matchers.any { it.matches(file.relativeTo(cfgDir).toPath()) } }
+        .sortedBy { it.name }
+        .toList()
+}
+
+/** The objects of the [file], which holds one object or a list of them. */
+private fun <T : Any> Category<T>.readFile(file: File): List<EditorObject> {
+    val json = Json.parseToJsonElement(file.readText())
+    val items = json as? JsonArray ?: listOf(json)
+    return items.map { EditorObject(this, file, isInList = json is JsonArray, read(file, it)) }
+}
+
+/**
+ * The content of an object of the [file] with this [source] json. Its [ObjectContent.json] is the one that saving
+ * writes, without default values. Fails with an [IllegalArgumentException] if the config class cannot have it.
+ */
+internal fun <T : Any> Category<T>.read(file: File, source: JsonElement): ObjectContent {
+    val value = Json.decodeFromJsonElement(serializer, source)
+    val json = Json.encodeToJsonElement(serializer, value) as JsonObject
+    val fullJson = jsonWithDefaults.encodeToJsonElement(serializer, value) as JsonObject
+    val frames = animations?.read(value, json, shapeRoles).orEmpty()
+    val sprite = frames.values.firstOrNull()?.values?.firstOrNull()?.firstOrNull()?.sprite
+        ?: requireNotNull(stillSpriteOf?.invoke(value)) { "An object has neither an animation nor a still sprite" }
+    return ObjectContent(
+        value = value,
+        json = json,
+        name = nameOf?.invoke(value) ?: file.nameWithoutExtension,
+        sprite = sprite,
+        animations = frames,
+        shapes = shapeRoles.flatMap { it.readShapes(json, serializer.descriptor, isFrameShape = false) },
+        propertyGroups = properties.read(json, fullJson),
+    )
+}
+
+private val jsonWithDefaults = Json { encodeDefaults = true }

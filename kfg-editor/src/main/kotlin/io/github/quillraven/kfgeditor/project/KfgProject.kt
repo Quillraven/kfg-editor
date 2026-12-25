@@ -1,0 +1,66 @@
+package io.github.quillraven.kfgeditor.project
+
+import io.github.quillraven.kfgeditor.config.Animations
+import io.github.quillraven.kfgeditor.config.Bounds
+import io.github.quillraven.kfgeditor.config.PropertyLayout
+import io.github.quillraven.kfgeditor.config.ShapeRole
+import kotlinx.serialization.KSerializer
+import java.io.File
+
+/**
+ * What the editor knows about a game, see [kfgProject]. The config files of the [categories] are in [cfgDir], the
+ * .png files of the sprites in [spriteDir].
+ */
+class KfgProject internal constructor(
+    val title: String,
+    val cfgDir: File,
+    val spriteDir: File,
+    val pixelsPerUnit: Float,
+    val categories: List<Category<*>>,
+) {
+    /** Converts [bounds] in pixels of a sprite that is [spriteHeight] pixels high to config units. */
+    internal fun toUnits(bounds: Bounds, spriteHeight: Int): Bounds {
+        val (x, y, width, height) = bounds
+        return Bounds(
+            x = x / pixelsPerUnit,
+            y = (spriteHeight - y - height) / pixelsPerUnit,
+            width = width / pixelsPerUnit,
+            height = height / pixelsPerUnit,
+        )
+    }
+
+    /** Converts [bounds] in config units to pixels of a sprite that is [spriteHeight] pixels high. */
+    internal fun toPixels(bounds: Bounds, spriteHeight: Int): Bounds {
+        val (x, y, width, height) = bounds
+        return Bounds(
+            x = x * pixelsPerUnit,
+            y = spriteHeight - (y + height) * pixelsPerUnit,
+            width = width * pixelsPerUnit,
+            height = height * pixelsPerUnit,
+        )
+    }
+}
+
+/** Objects of one kind, e.g. props, that share the config class [T], their shapes and their animation types. */
+class Category<T : Any> internal constructor(
+    val name: String,
+    val shapeRoles: List<ShapeRole>,
+    val animations: Animations<T, *>?,
+    val isGrid: Boolean,
+    val badgeRole: ShapeRole?,
+    internal val filePatterns: List<String>,
+    internal val serializer: KSerializer<T>,
+    internal val properties: PropertyLayout,
+    internal val nameOf: ((T) -> String)?,
+    internal val stillSpriteOf: ((T) -> String)?,
+    internal val derivations: List<(T, (String) -> T?) -> T>,
+    internal val checks: List<(T, (String) -> T?) -> String?>,
+    internal val newObject: ((name: String, sprite: String, sprites: List<String>) -> NewObject<T>?)?,
+) {
+    /** Whether the object name is the one of its file, so that a new object needs one. */
+    internal val isNamedByFile: Boolean
+        get() = nameOf == null
+}
+
+/** A new object with its [value] and the [file] in the config folder that it belongs to. */
+class NewObject<T>(val file: String, val value: T)

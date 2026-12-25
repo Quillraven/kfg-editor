@@ -1,0 +1,438 @@
+package io.github.quillraven.kfgeditor.ui
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import io.github.quillraven.kfgeditor.config.Bounds
+import io.github.quillraven.kfgeditor.config.EditorObject
+import io.github.quillraven.kfgeditor.config.FrameList
+import io.github.quillraven.kfgeditor.config.ObjectContent
+import io.github.quillraven.kfgeditor.config.Property
+import io.github.quillraven.kfgeditor.config.Shape
+import io.github.quillraven.kfgeditor.config.ShapeField
+import io.github.quillraven.kfgeditor.config.ShapeId
+import io.github.quillraven.kfgeditor.config.ShapeRole
+import io.github.quillraven.kfgeditor.config.derive
+import io.github.quillraven.kfgeditor.config.framesByDirection
+import io.github.quillraven.kfgeditor.config.read
+import io.github.quillraven.kfgeditor.config.save
+import io.github.quillraven.kfgeditor.config.valueOf
+import io.github.quillraven.kfgeditor.config.withAnimation
+import io.github.quillraven.kfgeditor.config.withDuplicatedFrame
+import io.github.quillraven.kfgeditor.config.withFrameMillis
+import io.github.quillraven.kfgeditor.config.withImage
+import io.github.quillraven.kfgeditor.config.withInsertedFrame
+import io.github.quillraven.kfgeditor.config.withMovedFrame
+import io.github.quillraven.kfgeditor.config.withPastedShapes
+import io.github.quillraven.kfgeditor.config.withProperty
+import io.github.quillraven.kfgeditor.config.withShape
+import io.github.quillraven.kfgeditor.config.withShapesOnAllFrames
+import io.github.quillraven.kfgeditor.config.withTotalMillis
+import io.github.quillraven.kfgeditor.config.withoutFrame
+import io.github.quillraven.kfgeditor.project.Category
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import java.io.File
+import java.io.IOException
+import java.nio.file.FileSystems
+
+/** Stands for a name that is not typed yet. */
+private const val NEW_NAME = "new"
+
+private val FILE_NAME = Regex("[A-Za-z0-9_-]+")
+
+/** Changes the objects that the [state] shows, keeps what can be undone and saves. */
+internal class ObjectEditing(private val state: EditorState) {
+    private val selection: ShapeSelection
+        get() = state.selection
+    val history = EditHistory()
+    val hasChanges: Boolean
+        get() = state.loaded.objects.any { it.isChanged }
+
+    /** Why the last edit or save failed. */
+    var error by mutableStateOf<String?>(null)
+        private set
+
+    private val list: FrameList?
+        get() = state.animation?.takeIf { state.frames.isNotEmpty() }?.let { FrameList(it, state.direction) }
+
+    /**
+     * Replaces the json of the selected object with the one that [change] returns. Edits with the same [mergeKey] that
+     * follow each other are undone at once. An edit that the config cannot have becomes the [error].
+     */
+    private fun edit(mergeKey: Any? = null, change: (Category<*>, JsonObject) -> JsonObject?) {
+        val obj = state.selected ?: return
+        val before = obj.content
+        val after = try {
+            val json = change(obj.category, before.json) ?: return
+            obj.category.read(obj.file, json)
+        } catch (e: IllegalArgumentException) {
+            error = e.message
+            return
+        }
+        error = null
+        if (after.json == before.json) return
+
+        obj.content = after
+        history.add(Change(obj, before, after, mergeKey))
+        state.keepFrameInRange()
+    }
+
+    fun undo() {
+        val change = history.undo() ?: return
+        val before = change.before
+        if (before != null) {
+            restore(change.obj, before)
+            return
+        }
+
+        state.loaded.remove(change.obj)
+        error = null
+        if (state.selected == change.obj) {
+            state.objectsOf(change.obj.category).firstOrNull()?.let(state::open) ?: state.close()
+        }
+    }
+
+    fun redo() {
+        val change = history.redo() ?: return
+        if (change.before == null) state.loaded.add(change.obj)
+        restore(change.obj, change.after)
+    }
+
+    private fun restore(obj: EditorObject, content: ObjectContent) {
+        if (state.selected != obj) state.open(obj)
+        obj.content = content
+        // the ids of the selected shapes may stand for other ones now
+        selection.clear()
+        state.pause()
+        error = null
+        state.keepFrameInRange()
+    }
+
+    /** Writes the changed files; returns whether it worked. */
+    fun save(): Boolean {
+        try {
+            state.loaded.save()
+        } catch (e: IllegalArgumentException) {
+            error = "Not saved: ${e.message}"
+            return false
+        } catch (e: IOException) {
+            error = "Not saved: ${e.message}"
+            return false
+        }
+        history.forgetCreations()
+        error = null
+        return true
+    }
+
+    /** Sets the [bounds], in config units, of the [shape]; null removes it. */
+    fun setShape(shape: Shape, bounds: Bounds?, mergeKey: Any? = null) {
+        val list = list
+        val index = state.frameIdx
+        edit(mergeKey) { category, json ->
+            category.withShape(json, shape.role, shape.geometry, shape.id, bounds, list, index)
+        }
+        if (bounds == null) selection.clear()
+    }
+
+    /** Applies the [drag] after the mouse moved by [dx] and [dy] sprite pixels since it started. */
+    fun drag(drag: ShapeDrag, dx: Float, dy: Float) {
+        val (shapes, handle, spriteHeight) = drag
+        shapes.forEach { [shape, bounds] ->
+            val moved = dragBounds(bounds, shape.geometry, handle, dx, dy)
+            setShape(shape, state.project.toUnits(moved, spriteHeight), mergeKey = drag)
+        }
+    }
+
+    fun deleteSelection() {
+        // the shapes behind a removed one of a list move up, so the last one goes first
+        val mergeKey = Any()
+        selection.selected.sortedByDescending { it.id.index }.forEach { setShape(it, bounds = null, mergeKey) }
+        selection.clear()
+    }
+
+    /**
+     * Adds a shape of the [role] and [geometry] in [field] with [bounds] in config units, to the current frame or, if
+     * it is no frame shape, to the object.
+     */
+    fun addShape(role: ShapeRole, field: ShapeField, bounds: Bounds) {
+        val obj = state.selected ?: return
+        val isFrameShape = field.owner == obj.category.animations?.frameDescriptor
+        if (isFrameShape && state.frame == null) return
+
+        val used = state.shapes.count { it.id.field == field.name && it.id.isFrameShape == isFrameShape }
+        // a single field has at most one shape, which a new one replaces
+        val id = ShapeId(field.name, if (field.isList) used else 0, isFrameShape)
+        val list = list
+        val index = state.frameIdx
+        state.pause()
+        edit { category, json -> category.withShape(json, role, field.geometry, id, bounds, list, index) }
+        selection.select(setOf(id))
+    }
+
+    /** Whether the current animation can have a new shape in the [field]; a game that stores it itself may refuse. */
+    fun canAdd(role: ShapeRole, field: ShapeField): Boolean {
+        val obj = state.selected ?: return false
+        if (field.locate == null) return true
+
+        val id = ShapeId(field.name, 0, isFrameShape = false)
+        val bounds = Bounds(0f, 0f)
+        return obj.category.withShape(obj.content.json, role, field.geometry, id, bounds, list, state.frameIdx) != null
+    }
+
+    /**
+     * Gives the current frame and the object the copied shapes. They replace the ones that are stored in the same
+     * fields, so that e.g. a frame never gets a second hurtbox. Shapes that cannot be here are left out.
+     */
+    fun paste() {
+        val obj = state.selected ?: return
+        // another category can have its own role of the same name, e.g. for a field of its config class
+        val roles = obj.category.shapeRoles.associateBy { it.name }
+        val pasted = selection.copied.mapNotNull { copy ->
+            val role = roles[copy.role.name] ?: return@mapNotNull null
+            if (copy.id.isFrameShape && state.frame == null) return@mapNotNull null
+            Shape(role, copy.geometry, copy.bounds, copy.id)
+        }
+        if (pasted.isEmpty()) return
+
+        val list = list
+        val index = state.frameIdx
+        val present = state.shapes
+        var ids = emptySet<ShapeId>()
+        state.pause()
+        edit { category, json ->
+            val [changed, pastedIds] = category.withPastedShapes(json, pasted, present, list, index)
+            ids = pastedIds
+            changed
+        }
+        selection.select(ids)
+    }
+
+    fun copyShapesToAllFrames() {
+        val list = list ?: return
+        val index = state.frameIdx
+        edit { category, json -> category.withShapesOnAllFrames(json, list, index) }
+    }
+
+    /** Moves the current frame by [offset] places, beyond one end of the animation to the other one. */
+    fun moveFrame(offset: Int) {
+        val list = list ?: return
+        val from = state.frameIdx
+        val to = (from + offset).mod(state.frames.size)
+
+        state.pauseAt(from)
+        edit { category, json -> category.withMovedFrame(json, list, from, to) }
+        state.showFrame(to)
+    }
+
+    /** The sprites that a frame of the selected object can show. */
+    fun frameSprites(): List<String> {
+        val obj = state.selected ?: return emptyList()
+        return state.spriteNames.filter { newFrame(obj, it) != null }
+    }
+
+    /** The json of a new frame of [obj] that shows the [sprite], or null if it cannot show it. */
+    fun newFrame(obj: EditorObject, sprite: String): JsonObject? = obj.category.newFrame(obj.content, sprite)
+
+    private fun <T : Any> Category<T>.newFrame(content: ObjectContent, sprite: String): JsonObject? =
+        animations?.newFrame(valueOf(content), sprite)
+
+    /** Shows the [sprite] on the current frame. */
+    fun changeImage(sprite: String) {
+        val list = list ?: return
+        val index = state.frameIdx
+        val frame = state.selected?.let { newFrame(it, sprite) } ?: return
+        state.pauseAt(index)
+        edit { category, json -> category.withImage(json, list, index, frame) }
+    }
+
+    /**
+     * Inserts a frame without shapes that shows the [sprite] after the current one. It is the first one if the
+     * animation or the direction is not created yet.
+     */
+    fun addFrame(sprite: String) {
+        val obj = state.selected ?: return
+        val type = state.animation ?: return
+        val frame = newFrame(obj, sprite) ?: return
+        val list = list
+        if (list == null) {
+            createFrames(obj, type, framesOf(obj, type) + (state.direction to listOf(frame)))
+            return
+        }
+
+        val index = state.frameIdx
+        state.pauseAt(index)
+        edit { category, json -> category.withInsertedFrame(json, list, index, frame) }
+        state.showFrame(index + 1)
+    }
+
+    /**
+     * Creates the animation [type] with the images that show it, in all directions that have some. Without such
+     * images, nothing happens.
+     */
+    fun createFromImages(type: String) {
+        val obj = state.selected ?: return
+        val frames = obj.category.framesFromImages(obj.content, type)
+        if (frames.isEmpty()) return
+
+        createFrames(obj, type, frames)
+        state.openAnimation(type)
+    }
+
+    /** The sprites that show the current animation in the current direction. */
+    fun currentImages(): Set<String> {
+        val animations = state.selected?.category?.animations ?: return emptySet()
+        return frameSprites().filterTo(mutableSetOf()) { sprite ->
+            val image = animations.parseImage(sprite)
+            image?.type == state.animation && image?.direction == state.direction
+        }
+    }
+
+    private fun <T : Any> Category<T>.framesFromImages(content: ObjectContent, type: String) =
+        framesFromImages(valueOf(content), type)
+
+    /** Frames of [value] that show the animation [type], by direction. */
+    private fun <T : Any> Category<T>.framesFromImages(value: T, type: String): Map<String, List<JsonObject>> {
+        val animations = animations ?: return emptyMap()
+        return state.spriteNames
+            .mapNotNull { sprite -> animations.parseImage(sprite)?.let { sprite to it } }
+            .filter { [_, image] -> image.type == type && image.direction in animations.directions }
+            .sortedBy { [_, image] -> image.frame }
+            .mapNotNull { [sprite, image] -> animations.newFrame(value, sprite)?.let { image.direction to it } }
+            .groupBy({ it.first }, { it.second })
+    }
+
+    /** Fills the directions that the current animation does not have with the frames of the [source] one. */
+    fun copyAnimation(source: String) {
+        val obj = state.selected ?: return
+        val type = state.animation ?: return
+        createFrames(obj, type, framesOf(obj, source) + framesOf(obj, type))
+    }
+
+    /** The frames of the animation [type] of [obj] by direction. */
+    private fun framesOf(obj: EditorObject, type: String): Map<String, List<JsonObject>> =
+        obj.category.framesByDirection(obj.content.json, type, obj.animations[type]?.keys.orEmpty())
+
+    private fun createFrames(obj: EditorObject, type: String, frames: Map<String, List<JsonObject>>) {
+        state.pause()
+        edit { category, json -> category.withAnimation(json, type, frames) }
+        // the current direction may still have no frames
+        if (state.direction !in obj.animations[type]?.keys.orEmpty()) return
+
+        state.showFrame(0)
+    }
+
+    /** The sprites that a new object of the [category] can be made of. */
+    fun newObjectSprites(category: Category<*>): List<String> {
+        val names = state.objectsOfAll(category).map { it.name }.toSet()
+        return state.spriteNames.filter { sprite ->
+            // whether the name of a file is free shows once the user typed it
+            if (category.isNamedByFile) {
+                return@filter category.newObject?.invoke(NEW_NAME, sprite, state.spriteNames) != null
+            }
+
+            val content = category.tryNewObject(NEW_NAME, sprite) ?: return@filter false
+            content.second.name !in names
+        }
+    }
+
+    /** Adds an object of the [category] that shows the [sprite]; returns why it cannot, or null. */
+    fun createObject(category: Category<*>, name: String, sprite: String): String? {
+        if (category.isNamedByFile && !FILE_NAME.matches(name)) return "A name needs letters, digits, - or _"
+
+        val created = try {
+            category.tryNewObject(name, sprite)
+        } catch (e: IllegalArgumentException) {
+            return e.message
+        }
+        val [file, content] = created ?: return "No object can be made of $sprite"
+        val problem = category.fileProblem(file)
+        if (problem != null) return problem
+
+        // an existing list file gets the object, a new file holds only this one
+        val inFile = state.loaded.objects.firstOrNull { it.file == file }
+        if (inFile != null && !inFile.isInList) return "${file.name} already exists"
+        if (inFile == null && file.exists()) return "${file.name} already exists"
+
+        val isInList = inFile != null || !category.isNamedByFile
+        val obj = EditorObject(category, file, isInList, content, isNew = true)
+        state.loaded.add(obj)
+        history.add(Change(obj, before = null, after = content, mergeKey = null))
+        state.open(obj)
+        return null
+    }
+
+    /** The new object, with all animations that there are images for, and its file. */
+    private fun <T : Any> Category<T>.tryNewObject(name: String, sprite: String): Pair<File, ObjectContent>? {
+        val created = newObject?.invoke(name, sprite, state.spriteNames) ?: return null
+        val file = state.project.cfgDir.resolve(created.file)
+        var json = Json.encodeToJsonElement(serializer, created.value) as JsonObject
+        animations?.types.orEmpty().forEach { type ->
+            val frames = framesFromImages(created.value, type)
+            if (frames.isNotEmpty()) json = withAnimation(json, type, frames)
+        }
+
+        val byName = state.objectsOfAll(this).associate { it.name to valueOf(it.content) }
+        val content = read(file, json)
+        // a value that cannot be derived yet stays as it is and is listed as a problem
+        val derived = try {
+            derive(valueOf(content), byName::get)
+        } catch (_: IllegalArgumentException) {
+            return file to content
+        }
+        return file to read(file, Json.encodeToJsonElement(serializer, derived))
+    }
+
+    /** Why the [file] would not be loaded as part of this category, or null. */
+    private fun Category<*>.fileProblem(file: File): String? {
+        val path = file.relativeTo(state.project.cfgDir).toPath()
+        val isMatch = filePatterns.any { FileSystems.getDefault().getPathMatcher("glob:$it").matches(path) }
+        return if (isMatch) null else "The file name must match ${filePatterns.joinToString()}"
+    }
+
+    fun duplicateFrame() {
+        val list = list ?: return
+        val index = state.frameIdx
+        state.pauseAt(index)
+        edit { category, json -> category.withDuplicatedFrame(json, list, index) }
+        state.showFrame(index + 1)
+    }
+
+    fun removeFrame() {
+        val list = list ?: return
+        if (state.frames.size < 2) return
+
+        val index = state.frameIdx
+        state.pauseAt(index)
+        edit { category, json -> category.withoutFrame(json, list, index) }
+        // another frame is at this index now
+        selection.clear()
+    }
+
+    fun setFrameMillis(millis: Int, mergeKey: Any? = null) {
+        val list = list ?: return
+        val index = state.frameIdx
+        edit(mergeKey) { category, json -> category.withFrameMillis(json, list, index, millis) }
+    }
+
+    fun setAllFrameMillis(millis: Int) {
+        val list = list ?: return
+        edit { category, json -> category.withFrameMillis(json, list, null, millis) }
+    }
+
+    fun setTotalMillis(millis: Int, mergeKey: Any? = null) {
+        val list = list ?: return
+        // every frame needs a length
+        if (millis < state.frames.size) return
+
+        // scaling what a previous key press scaled would lose the proportions, e.g. of "15" on the way to "1500"
+        val original = history.beforeMerge(mergeKey)?.json
+        edit(mergeKey) { category, json -> category.withTotalMillis(original ?: json, list, millis) }
+    }
+
+    /** Sets the value of the [property]; null removes it from the file, so that it has its default. */
+    fun setProperty(property: Property, value: JsonElement?, mergeKey: Any? = null) {
+        edit(mergeKey) { category, json -> category.withProperty(json, property.path, value) }
+    }
+}
