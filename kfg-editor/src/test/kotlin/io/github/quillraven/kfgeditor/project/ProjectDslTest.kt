@@ -156,6 +156,35 @@ class ProjectDslTest {
         assertEquals(Extent(2f, 3f), category.derivations.single()(value, SpriteSize(2f, 3f)).size)
     }
 
+    @Test
+    fun `an animated object can be limited to the folders of a pattern`() {
+        val auto = kfgProject("Auto", dir.path, dir.path, pixelsPerUnit = 1f) {
+            category<Auto>("Autos", "*.cfg") {
+                animations(Auto::steps) {
+                    folder(Auto::folder)
+                    image(Step::image)
+                    duration(Step::time)
+                }
+                size(Auto::size)
+                newObject("item.cfg", folders = "items/*")
+                newObject("top.cfg", folders = "*")
+            }
+        }
+        val rules = assertNotNull(auto.categories.single().newObject)
+        fun fileOf(sprite: String) = rules("", sprite, listOf(sprite))?.file
+
+        assertEquals("item.cfg", fileOf("items/gem/idle_0"))
+        assertEquals("top.cfg", fileOf("hero/idle_0"))
+        assertNull(fileOf("items/big/gem/idle_0"))
+    }
+
+    @Test
+    fun `a new object is made from an image or a folder but not both`() {
+        assertFailsWith<IllegalArgumentException> {
+            thingProject { newObject("thing.cfg", images = "*", folders = "*") }
+        }
+    }
+
     private fun thingProject(pixelsPerUnit: Float = 1f, build: CategoryBuilder<Thing>.() -> Unit = {}) =
         kfgProject("Test", dir.path, dir.path, pixelsPerUnit) { category<Thing>("Things", "*.cfg", build = build) }
 

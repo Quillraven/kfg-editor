@@ -229,6 +229,7 @@ and other view settings between starts.
 | `derive { value, size -> }`                   | Values that follow from others, updated on save. `size` is the size of the object's image.                                                          |
 | `check { value -> }`                          | A rule of your game; returns the problem or `null`.                                                                                                 |
 | `newObject(file)`                             | Creates an animated object for a folder of images. `{name}` in `file` is what the user types.                                                       |
+| `newObject(file, folders = ...)`              | The same, only for folders that match the pattern `folders`, e.g. `items/*`.                                                                        |
 | `newObject(file, images)`                     | Creates an object for an image that matches the pattern `images`, e.g. `props/*`.                                                                   |
 | `isGrid = true`                               | Lists the objects as a grid of large images by default.                                                                                             |
 | `badgeRole = shape`                           | Marks the objects in the list that have this shape, one of `shapes(...)`.                                                                           |
@@ -270,7 +271,8 @@ the first one that can make an object from it is used. An image that no rule acc
 | Rule                                        | Accepts                                                                  |
 |---------------------------------------------|--------------------------------------------------------------------------|
 | `newObject(file)`                           | The first image of a folder, so that an animation is offered once.       |
-| `newObject(file) { folder -> }`             | The same, unless the block returns `null`.                               |
+| `newObject(file, folders = ...)`            | The same, if the path of the folder matches `folders`.                   |
+| `newObject(file) { folder -> }`             | The same as `newObject(file)`, unless the block returns `null`.          |
 | `newObject(file, images)`                   | An image whose path matches `images`. `*` does not cross a `/`.          |
 | `newObject(file, images) { image -> }`      | The same, unless the block returns `null`.                               |
 

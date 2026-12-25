@@ -21,6 +21,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.serializer
 import java.io.File
 import java.nio.file.FileSystems
+import java.nio.file.PathMatcher
 import kotlin.enums.enumEntries
 import kotlin.io.path.Path
 import kotlin.reflect.KProperty1
@@ -285,40 +286,43 @@ public class CategoryBuilder<T : Any> @PublishedApi internal constructor(
     }
 
     /**
-     * Adds a rule to create an animated object from a folder of images. The folder is written into the field of
-     * [AnimationsBuilder.folder]. All other fields need default values, except the ones of [size] and [objectName].
+     * Adds a rule to create an object from images: from a folder of them for an animated object, or from a single image
+     * if [images] is set. The folder is written into the field of [AnimationsBuilder.folder], the image into the one of
+     * [stillImage]. All other fields need default values, except the ones of [size] and [objectName].
      *
-     * The rule accepts the first image of a folder: of the first animation type, by direction and then by frame number.
-     * Images directly in the sprite folder are left to other rules.
+     * A rule for folders accepts the first image of a folder: of the first animation type, by direction and then by
+     * frame number. Images directly in the sprite folder are left to other rules.
      *
      * A category can have several rules, one per `newObject` call. For the image that the user picks, they are asked in
      * the order in which they are written, and the first one that can make an object from it is used. An image that no
      * rule accepts is not offered.
      *
-     * Example: `newObject("character/{name}.cfg")`
+     * Examples:
+     * ```
+     * newObject("character/{name}.cfg")            // any folder of images
+     * newObject("items.cfg", folders = "item_*")   // a folder with a matching path
+     * newObject("props.cfg", images = "prop_*")    // a single image
+     * ```
      *
      * @param file the config file for the new object. `{name}` is replaced by the name that the user types.
+     * @param images a glob pattern for the path of a single image in the sprite folder, without extension. `*` does not
+     * cross a `/`, but `**` does.
+     * @param folders a glob pattern for the path of a folder in the sprite folder. By default, every folder is accepted.
+     * It cannot be combined with [images].
      */
-    public fun newObject(file: String) {
+    public fun newObject(file: String, images: String? = null, folders: String? = null) {
+        require(images == null || folders == null) { "newObject of category '$name' cannot have both images and folders" }
         rules += {
-            val field = checked(animations?.folderField, "folder(field)")
-            folderRule(file) { folder -> objectOf(field, folder) }
-        }
-    }
-
-    /**
-     * Adds a rule, see `newObject(file)`, to create an object from a single image, which is written into the field of
-     * [stillImage]. All other fields need default values, except the ones of [size] and [objectName].
-     *
-     * Example: `newObject("props.cfg", images = "prop_*")`
-     *
-     * @param images a glob pattern for the path of an image in the sprite folder, without extension. `*` does not cross
-     * a `/`, but `**` does.
-     */
-    public fun newObject(file: String, images: String) {
-        rules += {
-            val field = checked(stillImageField, "stillImage(field)")
-            imageRule(file, images) { image -> objectOf(field, image) }
+            if (images != null) {
+                val field = checked(stillImageField, "stillImage(field)")
+                imageRule(file, images) { image -> objectOf(field, image) }
+            } else {
+                val field = checked(animations?.folderField, "folder(field)")
+                val matcher = folders?.let(::globMatcher)
+                folderRule(file) { folder ->
+                    if (matcher == null || matcher.matches(Path(folder))) objectOf(field, folder) else null
+                }
+            }
         }
     }
 
@@ -350,12 +354,14 @@ public class CategoryBuilder<T : Any> @PublishedApi internal constructor(
     }
 
     private fun imageRule(file: String, images: String, create: (image: String) -> T?): ObjectRule<T> {
-        val matcher = FileSystems.getDefault().getPathMatcher("glob:$images")
+        val matcher = globMatcher(images)
         return { name, sprite, _ ->
             val value = if (matcher.matches(Path(sprite))) create(sprite) else null
             value?.let { NewObject(file.replace("{name}", name), it) }
         }
     }
+
+    private fun globMatcher(pattern: String): PathMatcher = FileSystems.getDefault().getPathMatcher("glob:$pattern")
 
     private fun T.with(field: String, value: JsonElement): T {
         val json = Json.encodeToJsonElement(serializer, this) as JsonObject

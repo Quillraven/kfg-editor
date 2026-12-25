@@ -4,11 +4,12 @@ import io.github.quillraven.kfgeditor.demo.RectCfg
 import io.github.quillraven.kfgeditor.demo.SizeCfg
 import kotlinx.serialization.Serializable
 
-// The config classes of the platformer demo: a side view without directions.
+// The config classes of the platformer demo: a side view without directions. A game reads its .cfg files with exactly
+// these classes. All sizes and distances are in units, see pixelsPerUnit in FoxEditor.kt.
 
 enum class Clip { IDLE, RUN, JUMP, FALL, HURT }
 
-/** The image [image] of the sprite folder of its object, shown for [duration] seconds. */
+/** One image of an animation: the file `<atlasKey>/<image>.png` of its object, shown for [duration] seconds. */
 @Serializable
 data class FrameCfg(
     val image: String,
@@ -16,6 +17,11 @@ data class FrameCfg(
     val hitboxes: List<RectCfg> = emptyList(),
 )
 
+/**
+ * The player or an enemy with its images in the folder [atlasKey].
+ *
+ * [maxSpeed] and [jumpImpulse] are in units per second. An enemy notices the player within [proximityRange] units.
+ */
 @Serializable
 data class CharacterCfg(
     val atlasKey: String,
@@ -28,6 +34,7 @@ data class CharacterCfg(
     val clips: Map<Clip, List<FrameCfg>> = emptyMap(),
 )
 
+/** Something to collect, with its images in the folder [atlasKey]. It heals by [healing] life and adds [score] points. */
 @Serializable
 data class ItemCfg(
     val name: String,
@@ -39,6 +46,7 @@ data class ItemCfg(
     val clips: Map<Clip, List<FrameCfg>> = emptyMap(),
 )
 
+/** A decoration without animations. Here, [atlasKey] is a single image and not a folder. */
 @Serializable
 data class PropCfg(
     val name: String,

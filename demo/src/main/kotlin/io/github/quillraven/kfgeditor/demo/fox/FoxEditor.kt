@@ -2,18 +2,23 @@ package io.github.quillraven.kfgeditor.demo.fox
 
 import androidx.compose.ui.graphics.Color
 import io.github.quillraven.kfgeditor.config.shape
-import io.github.quillraven.kfgeditor.demo.SizeCfg
 import io.github.quillraven.kfgeditor.project.KfgProject
 import io.github.quillraven.kfgeditor.project.kfgProject
 import io.github.quillraven.kfgeditor.ui.runKfgEditor
 
 fun main(): Unit = runKfgEditor(project = foxProject(), icon = "fox_icon.png")
 
+/**
+ * The editor of a small platformer. It shows
+ * - characters: one file per object, animations without directions and hitboxes per frame
+ * - items: several animated objects in one file, listed by name
+ * - props: several objects in one file, each with a still image
+ */
 fun foxProject(): KfgProject = kfgProject(
     title = "Fox demo",
     cfgDir = "assets/fox/cfg",
     spriteDir = "assets/fox/sprite",
-    pixelsPerUnit = 16f
+    pixelsPerUnit = 16f,
 ) {
     val hitbox = shape("Hitbox", Color(0xffff6b6b)) { rect(FrameCfg::hitboxes) }
     val collision = shape("Collision", Color(0xffffd166)) {
@@ -27,12 +32,10 @@ fun foxProject(): KfgProject = kfgProject(
         animations(CharacterCfg::clips) {
             folder(CharacterCfg::atlasKey)
             image(FrameCfg::image)
-            duration(FrameCfg::duration, default = 1f / 12f)
+            duration(FrameCfg::duration)
         }
-        // the items have their own folder, see below
-        newObject("character/{name}.cfg") { folder ->
-            if (folder.startsWith("items/")) null else CharacterCfg(atlasKey = folder, size = SizeCfg(0f, 0f))
-        }
+        // only top-level folders like fox/, so that the ones in items/ are not offered as characters
+        newObject("character/{name}.cfg", folders = "*")
         group("General") { +CharacterCfg::life }
         group("Physics") {
             +CharacterCfg::maxSpeed
@@ -50,12 +53,10 @@ fun foxProject(): KfgProject = kfgProject(
         animations(ItemCfg::clips) {
             folder(ItemCfg::atlasKey)
             image(FrameCfg::image)
-            duration(FrameCfg::duration, default = 1f / 12f)
-            types(Clip.IDLE)
+            duration(FrameCfg::duration)
+            types(Clip.IDLE) // items only idle, so the other clips are not offered
         }
-        newObject("items.cfg") { folder ->
-            if (folder.startsWith("items/")) ItemCfg(name = "", atlasKey = folder, size = SizeCfg(0f, 0f)) else null
-        }
+        newObject("items.cfg", folders = "items/*")
         group("Reward") {
             +ItemCfg::healing
             +ItemCfg::score
