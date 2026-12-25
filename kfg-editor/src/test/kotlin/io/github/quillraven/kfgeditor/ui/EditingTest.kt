@@ -282,4 +282,68 @@ class EditingTest {
         state.editing.redo()
         assertEquals(2, state.loaded.objects.size)
     }
+
+    private fun hero() = state.loaded.objects.single()
+
+    @Test
+    fun `a deleted object keeps its file until saving and the deletion can be undone`() {
+        state.editing.deleteObject(hero())
+
+        assertTrue(state.loaded.objects.isEmpty())
+        assertEquals(null, state.selected)
+        assertTrue(state.editing.hasChanges)
+        assertTrue(file.exists())
+
+        state.editing.undo()
+        assertEquals("hero", state.selected?.name)
+        assertFalse(state.editing.hasChanges)
+
+        state.editing.redo()
+        assertTrue(state.editing.save())
+        assertFalse(file.exists())
+        assertFalse(state.editing.hasChanges)
+    }
+
+    @Test
+    fun `undoing a saved deletion writes the object again`() {
+        state.editing.deleteObject(hero())
+        state.editing.save()
+
+        state.editing.undo()
+        assertTrue(state.editing.hasChanges)
+        assertTrue(state.editing.save())
+
+        assertEquals(listOf("hero"), state.project.load().objects.map { it.name })
+    }
+
+    @Test
+    fun `deleting a new object leaves nothing to save`() {
+        state.editing.createObject(category(), "ghost", "g")
+
+        state.editing.deleteObject(state.selected!!)
+
+        assertFalse(state.editing.hasChanges)
+        assertEquals("hero", state.selected?.name)
+        assertTrue(state.editing.save())
+        assertFalse(dir.resolve("ghost.cfg").exists())
+    }
+
+    @Test
+    fun `an object of a list is removed from it and the last one leaves an empty list`() {
+        file.writeText("[${HERO_FILE.second}, ${HERO_FILE.second}]")
+        val state = boxGame(dir, "*.cfg").let { EditorState(it, it.load()) }
+        val [first, second] = state.loaded.objects
+
+        state.editing.deleteObject(first)
+        assertTrue(state.editing.save())
+        assertEquals(1, state.project.load().objects.size)
+
+        state.editing.deleteObject(second)
+        assertTrue(state.editing.save())
+        assertEquals("[]", file.readText())
+
+        state.editing.undo()
+        state.editing.undo()
+        assertEquals(listOf(first, second), state.loaded.objects)
+    }
 }

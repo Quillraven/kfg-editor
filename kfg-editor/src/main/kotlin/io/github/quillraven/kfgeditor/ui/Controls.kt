@@ -51,6 +51,7 @@ internal object EditorIcons {
     val gridView = icon("M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z")
     val zoomIn = icon("M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z")
     val zoomOut = icon("M5 11h14v2H5z")
+    val delete = icon("M6 8h12l-1 13H7zM9 3h6l1 2h4v2H4V5h4z")
 
     private fun icon(path: String): ImageVector = ImageVector.Builder(
         defaultWidth = 18.dp,

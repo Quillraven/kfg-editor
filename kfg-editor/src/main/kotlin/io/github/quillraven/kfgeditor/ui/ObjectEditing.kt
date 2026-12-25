@@ -47,7 +47,7 @@ internal class ObjectEditing(private val state: EditorState) {
         get() = state.selection
     val history = EditHistory()
     val hasChanges: Boolean
-        get() = state.loaded.objects.any { it.isChanged }
+        get() = state.loaded.objects.any { it.isChanged } || state.loaded.removed.isNotEmpty()
 
     var error by mutableStateOf<String?>(null)
         private set
@@ -77,25 +77,46 @@ internal class ObjectEditing(private val state: EditorState) {
         state.keepFrameInRange()
     }
 
+    /** Removes the [obj] from the editor; saving removes it from its file. */
+    fun deleteObject(obj: EditorObject) {
+        val index = state.loaded.objects.indexOf(obj)
+        if (index < 0) return
+
+        history.add(Change(obj, before = obj.content, after = null, mergeKey = null, index = index))
+        remove(obj)
+    }
+
     fun undo() {
         val change = history.undo() ?: return
         val before = change.before
-        if (before != null) {
-            restore(change.obj, before)
+        if (before == null) {
+            remove(change.obj)
             return
         }
-
-        state.loaded.remove(change.obj)
-        error = null
-        if (state.selected == change.obj) {
-            state.objectsOf(change.obj.category).firstOrNull()?.let(state::open) ?: state.close()
-        }
+        if (change.after == null) state.loaded.add(change.obj, change.index)
+        restore(change.obj, before)
     }
 
     fun redo() {
         val change = history.redo() ?: return
+        val after = change.after
+        if (after == null) {
+            remove(change.obj)
+            return
+        }
         if (change.before == null) state.loaded.add(change.obj)
-        restore(change.obj, change.after)
+        restore(change.obj, after)
+    }
+
+    /** Removes the [obj]; if it is the open one, the one that takes its place in the list opens. */
+    private fun remove(obj: EditorObject) {
+        val index = state.objectsOfAll(obj.category).indexOf(obj)
+        state.loaded.remove(obj)
+        error = null
+        if (state.selected != obj) return
+
+        val others = state.objectsOfAll(obj.category)
+        others.getOrNull(index.coerceAtMost(others.lastIndex))?.let(state::open) ?: state.close()
     }
 
     private fun restore(obj: EditorObject, content: ObjectContent) {
@@ -341,9 +362,10 @@ internal class ObjectEditing(private val state: EditorState) {
         if (problem != null) return problem
 
         // an existing list file gets the object, a new file holds only this one
-        val inFile = state.loaded.objects.firstOrNull { it.file == file }
+        val inFile = (state.loaded.objects + state.loaded.removed).firstOrNull { it.file == file }
         if (inFile != null && !inFile.isInList) return "${file.name} already exists"
-        if (inFile == null && file.exists()) return "${file.name} already exists"
+        // a list stays in its file after the last of its objects is deleted
+        if (inFile == null && file.exists() && !file.holdsEmptyList()) return "${file.name} already exists"
 
         val isInList = inFile != null || !category.isNamedByFile
         val obj = EditorObject(category, file, isInList, content, isNew = true)
@@ -352,6 +374,8 @@ internal class ObjectEditing(private val state: EditorState) {
         state.open(obj)
         return null
     }
+
+    private fun File.holdsEmptyList(): Boolean = readText().filterNot(Char::isWhitespace) == "[]"
 
     private fun <T : Any> Category<T>.tryNewObject(name: String, sprite: String): Pair<File, ObjectContent>? {
         val created = newObject?.invoke(name, sprite, state.spriteNames) ?: return null

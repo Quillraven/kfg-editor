@@ -1,5 +1,7 @@
 package io.github.quillraven.kfgeditor.ui
 
+import androidx.compose.foundation.DefaultContextMenuRepresentation
+import androidx.compose.foundation.LocalContextMenuRepresentation
 import androidx.compose.foundation.LocalScrollbarStyle
 import androidx.compose.foundation.defaultScrollbarStyle
 import androidx.compose.material3.LocalContentColor
@@ -96,6 +98,11 @@ internal fun EditorTheme(isDark: Boolean, content: @Composable () -> Unit) {
             LocalEditorColors provides colors,
             LocalContentColor provides text,
             LocalTextStyle provides TextStyle(fontSize = TextSize.body),
+            LocalContextMenuRepresentation provides DefaultContextMenuRepresentation(
+                backgroundColor = raised,
+                textColor = text,
+                itemHoverColor = line,
+            ),
             LocalScrollbarStyle provides defaultScrollbarStyle().copy(unhoverColor = scrollbar, hoverColor = muted),
             content = content,
         )

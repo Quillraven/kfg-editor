@@ -22,6 +22,7 @@ import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -38,6 +39,7 @@ import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.rightClick
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.round
@@ -47,7 +49,6 @@ import io.github.quillraven.kfgeditor.config.load
 import io.github.quillraven.kfgeditor.config.shape
 import io.github.quillraven.kfgeditor.project.KfgProject
 import io.github.quillraven.kfgeditor.project.kfgProject
-import kotlinx.serialization.Serializable
 import java.awt.image.BufferedImage
 import java.io.File
 import java.nio.file.Files
@@ -63,6 +64,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.serialization.Serializable
 
 @Serializable
 private data class Box2(val x: Float, val y: Float, val width: Float, val height: Float)
@@ -416,4 +418,32 @@ class EditorAppTest {
 
         editorTest { onNodeWithText("The sprite slime.png is missing").assertIsDisplayed() }
     }
+
+    @Test
+    fun `the button of the open object deletes it after a confirmation`() = editorTest { state ->
+        tab("Items").performClick()
+        onNode(hasText("item-00") and hasClickAction()).performClick()
+        onNodeWithContentDescription("Delete object").performClick()
+        onNodeWithText("Cancel").performClick()
+        assertEquals("item-00", state.selected?.name)
+
+        onNodeWithContentDescription("Delete object").performClick()
+        onNodeWithText("Delete").performClick()
+
+        assertEquals("item-01", state.selected?.name)
+        onNodeWithText("item-00").assertDoesNotExist()
+        onNodeWithText("Undo").performClick()
+        assertEquals("item-00", state.selected?.name)
+    }
+
+    @Test
+    fun `a right click offers to delete an object, also in the grid`() = editorTest {
+        onNodeWithContentDescription("Grid view").performClick()
+
+        onNode(hasText("slime") and hasClickAction()).performMouseInput { rightClick() }
+        onNodeWithText("Delete…").performClick()
+
+        onNodeWithText("Delete slime?").assertIsDisplayed()
+    }
 }
+

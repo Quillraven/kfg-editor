@@ -41,6 +41,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.quillraven.kfgeditor.config.Animations.Companion.NO_DIRECTION
+import io.github.quillraven.kfgeditor.config.EditorObject
 import io.github.quillraven.kfgeditor.project.Category
 import java.io.File
 
@@ -53,6 +54,8 @@ internal sealed interface EditorDialog {
     data object ChangeImage : EditorDialog
 
     class NewObject(val category: Category<*>) : EditorDialog
+
+    class DeleteObject(val obj: EditorObject) : EditorDialog
 }
 
 private val DIALOG_WIDTH = 560.dp
@@ -67,6 +70,7 @@ internal fun EditorDialogs(state: EditorState, quit: () -> Unit) {
         EditorDialog.AddFrame -> ImageDialog(state, "Add a frame", close, state.editing::addFrame)
         EditorDialog.ChangeImage -> ImageDialog(state, "Change the image", close, state.editing::changeImage)
         is EditorDialog.NewObject -> NewObjectDialog(state, dialog.category, close)
+        is EditorDialog.DeleteObject -> DeleteObjectDialog(state, dialog.obj, close)
     }
 }
 
@@ -91,6 +95,27 @@ private fun StartupProblemsDialog(state: EditorState, close: () -> Unit, quit: (
         },
         confirmButton = { EditorButton(onClick = close) { Text("Continue") } },
         dismissButton = { EditorButton(onClick = quit) { Text("Quit") } },
+    )
+}
+
+@Composable
+private fun DeleteObjectDialog(state: EditorState, obj: EditorObject, close: () -> Unit) {
+    val file = obj.file.relativeTo(state.project.cfgDir).invariantSeparatorsPath
+    val effect = if (obj.isInList) "It is removed from $file" else "The file $file is deleted"
+
+    AlertDialog(
+        onDismissRequest = close,
+        title = { Text("Delete ${obj.name}?") },
+        text = { Text("$effect when you save. Images are kept. You can undo this.") },
+        confirmButton = {
+            EditorButton(
+                onClick = {
+                    state.editing.deleteObject(obj)
+                    close()
+                },
+            ) { Text("Delete", color = EditorTheme.colors.error) }
+        },
+        dismissButton = { EditorButton(onClick = close) { Text("Cancel") } },
     )
 }
 

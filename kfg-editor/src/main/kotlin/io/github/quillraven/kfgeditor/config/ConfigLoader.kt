@@ -19,12 +19,19 @@ class LoadedProject internal constructor(
     val objects: List<EditorObject>
         get() = all
 
-    internal fun add(obj: EditorObject) {
-        all.add(obj)
+    private val gone = mutableStateListOf<EditorObject>()
+
+    /** The removed objects that are still in their files. */
+    internal val removed: List<EditorObject>
+        get() = gone.filter { it.isInFile }
+
+    internal fun add(obj: EditorObject, index: Int = all.size) {
+        gone.remove(obj)
+        all.add(index.coerceAtMost(all.size), obj)
     }
 
     internal fun remove(obj: EditorObject) {
-        all.remove(obj)
+        if (all.remove(obj)) gone.add(obj)
     }
 }
 

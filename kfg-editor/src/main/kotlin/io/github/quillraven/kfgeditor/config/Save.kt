@@ -12,18 +12,27 @@ import java.nio.file.StandardCopyOption
 private val fileJson = Json { prettyPrint = true }
 
 /**
- * Derives the values that follow from others and writes every file with a changed object. Fails with an
- * [IllegalArgumentException] before anything is written if a value cannot be derived.
+ * Derives the values that follow from others and writes every file with a changed or removed object. A file without
+ * objects is deleted, unless it holds a list, which stays as an empty one. Fails with an [IllegalArgumentException]
+ * before anything is written if a value cannot be derived.
  */
 fun LoadedProject.save() {
     val derived = objects.groupBy { it.category }.flatMap { [category, objects] -> category.derive(objects, project) }
     derived.forEach { [obj, content] -> obj.content = content }
 
-    objects.groupBy { it.file }.forEach { [file, inFile] ->
-        if (inFile.none { it.isChanged }) return@forEach
+    val gone = removed.groupBy { it.file }
+    val byFile = objects.groupBy { it.file }
+    (byFile.keys + gone.keys).forEach { file ->
+        val inFile = byFile[file].orEmpty()
+        if (file !in gone && inFile.none { it.isChanged }) return@forEach
 
-        inFile.first().category.write(file, inFile)
+        when {
+            inFile.isNotEmpty() -> inFile.first().category.write(file, inFile)
+            gone.getValue(file).first().isInList -> file.writeText("[]")
+            else -> Files.deleteIfExists(file.toPath())
+        }
         inFile.forEach { it.markSaved() }
+        gone[file]?.forEach { it.markRemoved() }
     }
 }
 

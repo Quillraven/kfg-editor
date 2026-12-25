@@ -1,9 +1,14 @@
 package io.github.quillraven.kfgeditor.ui
 
+import androidx.compose.foundation.ContextMenuArea
+import androidx.compose.foundation.ContextMenuItem
 import androidx.compose.foundation.VerticalScrollbar
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,7 +30,9 @@ import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -145,28 +152,58 @@ private fun ViewToggle(category: Category<*>, settings: EditorSettings, isEnable
 
 @Composable
 private fun ObjectRow(obj: EditorObject, state: EditorState) {
-    ListRow(state.selected == obj, onClick = { state.open(obj) }, Modifier.fillMaxWidth()) {
-        SpriteThumbnail(obj.sprite, Modifier.size(width = 36.dp, height = 28.dp))
-        Text(obj.displayName, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-        obj.category.badgeRole?.takeIf(obj::has)?.let { role ->
-            ShapeSign(role, Geometry.RECT)
-            MutedText(role.name)
+    val hover = remember { MutableInteractionSource() }
+    val isHovered by hover.collectIsHoveredAsState()
+    val isSelected = state.selected == obj
+    DeleteMenu(obj, state) {
+        ListRow(isSelected, onClick = { state.open(obj) }, Modifier.fillMaxWidth().hoverable(hover)) {
+            SpriteThumbnail(obj.sprite, Modifier.size(width = 36.dp, height = 28.dp))
+            Text(obj.displayName, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            obj.category.badgeRole?.takeIf(obj::has)?.let { role ->
+                ShapeSign(role, Geometry.RECT)
+                MutedText(role.name)
+            }
+            // the space stays, so that the row does not change under the pointer
+            Box(Modifier.size(24.dp)) {
+                if (isSelected || isHovered) DeleteButton(onClick = { state.askToDelete(obj) })
+            }
         }
     }
 }
 
 @Composable
+private fun DeleteButton(onClick: () -> Unit) {
+    Tooltip("Delete object") {
+        Box(Modifier.size(24.dp).clip(CORNERS).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
+            Icon(EditorIcons.delete, "Delete object", tint = EditorTheme.colors.muted)
+        }
+    }
+}
+
+/** Offers to delete the [obj] on a right click. */
+@Composable
+private fun DeleteMenu(obj: EditorObject, state: EditorState, content: @Composable () -> Unit) {
+    ContextMenuArea(items = { listOf(ContextMenuItem("Delete…") { state.askToDelete(obj) }) }, content = content)
+}
+
+private fun EditorState.askToDelete(obj: EditorObject) {
+    dialog = EditorDialog.DeleteObject(obj)
+}
+
+@Composable
 private fun ObjectTile(obj: EditorObject, state: EditorState) {
-    Column(
-        modifier = Modifier
-            .clip(CORNERS)
-            .background(if (state.selected == obj) EditorTheme.colors.selection else Color.Transparent)
-            .clickable { state.open(obj) }
-            .padding(5.dp),
-        verticalArrangement = Arrangement.spacedBy(3.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        SpriteThumbnail(obj.sprite, Modifier.fillMaxWidth().height(54.dp))
-        Text(obj.displayName, fontSize = TextSize.caption, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    DeleteMenu(obj, state) {
+        Column(
+            modifier = Modifier
+                .clip(CORNERS)
+                .background(if (state.selected == obj) EditorTheme.colors.selection else Color.Transparent)
+                .clickable { state.open(obj) }
+                .padding(5.dp),
+            verticalArrangement = Arrangement.spacedBy(3.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            SpriteThumbnail(obj.sprite, Modifier.fillMaxWidth().height(54.dp))
+            Text(obj.displayName, fontSize = TextSize.caption, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
     }
 }

@@ -35,6 +35,14 @@ class EditorObject internal constructor(
     internal val isChanged: Boolean
         get() = content.json != savedJson
 
+    /** Whether the object was read from its file or written to it. */
+    internal val isInFile: Boolean
+        get() = savedJson != null
+
+    internal fun markRemoved() {
+        savedJson = null
+    }
+
     internal fun markSaved() {
         savedJson = content.json
     }

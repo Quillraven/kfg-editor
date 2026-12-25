@@ -230,6 +230,12 @@ and other view settings between starts.
 
 The demos in [`demo/src`](demo/src/main/kotlin/io/github/quillraven/kfgeditor/demo) use most of these.
 
+## Deleting objects
+
+The trash button of an object in the list, or **Delete…** in its context menu, removes it after a confirmation. Saving
+removes it from its file; a file that held only this object is deleted. Images are kept, and `Ctrl+Z` brings the object
+back.
+
 ## Keys
 
 | Key                          | Action                     |

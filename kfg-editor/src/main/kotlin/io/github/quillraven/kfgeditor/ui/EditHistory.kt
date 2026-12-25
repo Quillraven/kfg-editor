@@ -5,10 +5,16 @@ import io.github.quillraven.kfgeditor.config.EditorObject
 import io.github.quillraven.kfgeditor.config.ObjectContent
 
 /**
- * An edit of [obj], which creates it if there is no [before]; edits with the same [mergeKey] that follow each other are
- * one.
+ * An edit of [obj], which creates it if there is no [before] and deletes it if there is no [after]; edits with the same
+ * [mergeKey] that follow each other are one. A deleted object was at [index] of all objects.
  */
-internal class Change(val obj: EditorObject, val before: ObjectContent?, val after: ObjectContent, val mergeKey: Any?)
+internal class Change(
+    val obj: EditorObject,
+    val before: ObjectContent?,
+    val after: ObjectContent?,
+    val mergeKey: Any?,
+    val index: Int = 0,
+)
 
 internal class EditHistory {
     private val undoStack = mutableStateListOf<Change>()
@@ -32,7 +38,7 @@ internal class EditHistory {
 
         undoStack.removeLast()
         // e.g. dragged back to the start: nothing is left to undo
-        if (last.before?.json != change.after.json) {
+        if (last.before?.json != change.after?.json) {
             undoStack.add(Change(change.obj, last.before, change.after, change.mergeKey))
         }
     }
@@ -51,6 +57,6 @@ internal class EditHistory {
 
     fun redo(): Change? = redoStack.removeLastOrNull()?.also {
         // a restored change never absorbs a later edit
-        undoStack.add(Change(it.obj, it.before, it.after, mergeKey = null))
+        undoStack.add(Change(it.obj, it.before, it.after, mergeKey = null, it.index))
     }
 }
