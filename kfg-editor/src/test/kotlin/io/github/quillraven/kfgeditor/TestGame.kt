@@ -47,20 +47,19 @@ internal fun boxGame(dir: File, vararg patterns: String): KfgProject =
             val body = shape("Body", color = Color.Green) { rect(HeroCfg::body) }
             category<HeroCfg>("Heroes $pattern", pattern) {
                 shapes(hit, body, feet)
-                animations(
-                    HeroCfg::clips,
-                    sprite = { _, (image) -> image },
-                    seconds = ClipFrame::time,
-                    newFrame = { _, sprite -> ClipFrame(sprite, 0.5f) },
-                    parseImage = { sprite ->
+                animations(HeroCfg::clips) {
+                    image { it.image }
+                    duration(ClipFrame::time)
+                    newFrame { ClipFrame(it, 0.5f) }
+                    parseImage { sprite ->
                         val name = sprite.substringBeforeLast('_')
                         val frame = sprite.substringAfterLast('_').toIntOrNull()
                         val clip = Clip.entries.firstOrNull { it.name.lowercase() == name }
-                        if (clip == null || frame == null) null else ImageName<Clip, Clip>(clip, frame)
-                    },
-                )
+                        if (clip == null || frame == null) null else ImageName(clip, frame)
+                    }
+                }
                 check { hero -> if (hero.body == null) "It has no body" else null }
-                newObject { name, sprite, _ ->
+                offerObjects { name, sprite, _ ->
                     // a numbered image leaves the animations to the editor
                     val stand = mapOf(Clip.STAND to listOf(ClipFrame(sprite, 0.1f)))
                     val clips = if ('_' in sprite) emptyMap() else stand

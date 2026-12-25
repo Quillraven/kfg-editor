@@ -2,8 +2,6 @@ package io.github.quillraven.kfgeditor.demo.slime
 
 import androidx.compose.ui.graphics.Color
 import io.github.quillraven.kfgeditor.config.shape
-import io.github.quillraven.kfgeditor.demo.SizeCfg
-import io.github.quillraven.kfgeditor.demo.toCfg
 import io.github.quillraven.kfgeditor.project.KfgProject
 import io.github.quillraven.kfgeditor.project.kfgProject
 import io.github.quillraven.kfgeditor.ui.runKfgEditor
@@ -21,41 +19,39 @@ fun slimeProject(cfgDir: String = "assets/slime/cfg"): KfgProject =
 
         category<SlimeCfg>("Slimes", "slime/*.cfg") {
             shapes(hurtbox, hitbox, collision)
-            animations(
-                SlimeCfg::keyFrames,
-                sprite = { cfg, frame -> "${cfg.atlasKey}/${frame.atlasKey}_${frame.frameIdx}" },
-                seconds = KeyFrameCfg::duration,
-                newFrame = { _, sprite -> newFrame(sprite) },
-            )
+            animations(SlimeCfg::keyFrames) {
+                folder(SlimeCfg::atlasKey)
+                image { "${it.atlasKey}_${it.frameIdx}" }
+                duration(KeyFrameCfg::duration)
+                newFrame { fileName -> newFrame(fileName) }
+            }
+            newObject("slime/{name}.cfg")
             group("Combat") {
                 keys(SlimeCfg::stats, Stat.HEALTH, Stat.REGENERATION, Stat.SPEED, Stat.DAMAGE)
                 +SlimeCfg::aggroRadius
             }
             group("Loot") { +SlimeCfg::loot }
             group("Visual") { +SlimeCfg::atlasKey }
-            hide(SlimeCfg::size)
-            derive { cfg, size -> cfg.copy(size = size?.toCfg() ?: cfg.size) }
+            size(SlimeCfg::size)
             check { cfg ->
                 val isWrong = cfg.loot.any { it.minCount > it.maxCount }
                 if (isWrong) "A loot has a larger minimum than maximum count" else null
             }
-            newObject("slime/{name}.cfg") { folder -> SlimeCfg(atlasKey = folder, size = SizeCfg(0f, 0f)) }
         }
 
         category<PropCfg>("Props", "props.cfg") {
             isGrid = true
             shapes(collision)
             objectName { it.atlasKey.substringAfterLast('/') }
-            staticSprite { it.atlasKey }
+            stillImage(PropCfg::atlasKey)
             group("General") { +PropCfg::z }
-            hide(PropCfg::atlasKey, PropCfg::size)
-            derive { cfg, size -> cfg.copy(size = size?.toCfg() ?: cfg.size) }
-            newObject("props.cfg", sprites = "props/*") { PropCfg(atlasKey = it, size = SizeCfg(0f, 0f)) }
+            hide(PropCfg::atlasKey)
+            size(PropCfg::size)
+            newObject("props.cfg", images = "props/*")
         }
     }
 
-private fun newFrame(sprite: String): KeyFrameCfg? {
-    val file = sprite.substringAfterLast('/')
-    val index = file.substringAfterLast('_').toIntOrNull() ?: return null
-    return KeyFrameCfg(file.substringBeforeLast('_'), index, duration = 0.1f)
+private fun newFrame(fileName: String): KeyFrameCfg? {
+    val index = fileName.substringAfterLast('_').toIntOrNull() ?: return null
+    return KeyFrameCfg(fileName.substringBeforeLast('_'), index, duration = 0.1f)
 }

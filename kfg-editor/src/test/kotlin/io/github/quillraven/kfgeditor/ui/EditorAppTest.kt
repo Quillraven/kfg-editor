@@ -128,13 +128,16 @@ class EditorAppTest {
         category<SlimeCfg>("Slimes", "slime.cfg") {
             shapes(box)
             group("General") { +SlimeCfg::level }
-            animations(SlimeCfg::clips, sprite = { _, (image) -> image }, seconds = Still::time)
+            animations(SlimeCfg::clips) {
+                image { it.image }
+                duration(Still::time)
+            }
         }
         category<ItemCfg>("Items", "item-*.cfg") {
-            staticSprite { it.image }
+            stillImage { it.image }
         }
         category<ItemCfg>("Tools", "tool-*.cfg") {
-            staticSprite { it.image }
+            stillImage { it.image }
         }
     }
 

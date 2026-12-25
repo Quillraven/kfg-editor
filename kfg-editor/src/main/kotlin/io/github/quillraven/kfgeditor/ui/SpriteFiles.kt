@@ -19,6 +19,7 @@ class SpriteFiles(
     /** All sprites, sorted with numbers by their value, so that e.g. `walk_2` comes before `walk_10`. */
     val names: List<String> = files.keys.sortedBy { name -> NUMBER.replace(name) { it.value.padStart(9, '0') } }
 
+    /** Returns the file of the [sprite], or `null` if there is none. */
     operator fun get(sprite: String): File? = files[normalize(sprite)]
 
     private fun normalize(sprite: String): String = when (ignoreLeadingZeros) {

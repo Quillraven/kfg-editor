@@ -78,5 +78,4 @@ class Category<T : Any> internal constructor(
         get() = nameOf == null
 }
 
-/** A new object with its [value] and the [file] in the config folder that it belongs to. */
-class NewObject<T>(val file: String, val value: T)
+internal class NewObject<T>(val file: String, val value: T)

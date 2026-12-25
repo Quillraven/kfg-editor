@@ -73,6 +73,7 @@ class Frame internal constructor(val sprite: String, val millis: Int, val shapes
  */
 internal data class ShapeId(val field: String, val index: Int, val isFrameShape: Boolean)
 
+/** A shape of a [role] with its [bounds] in config units. */
 class Shape internal constructor(
     val role: ShapeRole,
     val geometry: Geometry,
@@ -89,10 +90,11 @@ data class Bounds(val x: Float, val y: Float, val width: Float = 0f, val height:
     val area: Float
         get() = width * height
 
+    /** Returns `true` if these bounds and [other] overlap or touch. */
     fun intersects(other: Bounds): Boolean =
         x <= other.x + other.width && other.x <= x + width && y <= other.y + other.height && other.y <= y + height
 
-    /** Whether the position is in the bounds or at most [margin] away from them on each axis. */
+    /** Returns `true` if the point is inside these bounds or at most [margin] outside of them on each axis. */
     fun contains(pointX: Float, pointY: Float, margin: Float = 0f): Boolean =
         pointX in x - margin..x + width + margin && pointY in y - margin..y + height + margin
 }

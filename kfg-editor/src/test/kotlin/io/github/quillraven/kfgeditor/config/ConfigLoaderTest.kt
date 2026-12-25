@@ -61,7 +61,10 @@ class ConfigLoaderTest {
             }
             category<HeroCfg>("Heroes", "*.cfg") {
                 shapes(mark)
-                animations(HeroCfg::clips, sprite = { _, (image) -> image }, seconds = ClipFrame::time)
+                animations(HeroCfg::clips) {
+                    image { it.image }
+                    duration(ClipFrame::time)
+                }
             }
         }
 
@@ -83,7 +86,10 @@ class ConfigLoaderTest {
             }
             category<HeroCfg>("Heroes", "*.cfg") {
                 shapes(image)
-                animations(HeroCfg::clips, sprite = { _, (image) -> image }, seconds = ClipFrame::time)
+                animations(HeroCfg::clips) {
+                    image { it.image }
+                    duration(ClipFrame::time)
+                }
             }
         }
 
@@ -117,7 +123,10 @@ class ConfigLoaderTest {
             }
             category<HeroCfg>("Heroes", "*.cfg") {
                 shapes(frameShape, objectShape)
-                animations(HeroCfg::clips, sprite = { _, (image) -> image }, seconds = ClipFrame::time)
+                animations(HeroCfg::clips) {
+                    image { it.image }
+                    duration(ClipFrame::time)
+                }
             }
         }
         val obj = project.load().objects.single()
@@ -147,12 +156,11 @@ class ConfigLoaderTest {
         dir.resolve("hero.cfg").writeText(HERO_FILE.second)
         val project = kfgProject("Test", dir.path, dir.path, pixelsPerUnit = 10f) {
             category<HeroCfg>("Heroes", "*.cfg") {
-                animations(
-                    HeroCfg::clips,
-                    sprite = { _, (image) -> image },
-                    seconds = ClipFrame::time,
-                    types = listOf(Clip.JUMP),
-                )
+                animations(HeroCfg::clips) {
+                    image { it.image }
+                    duration(ClipFrame::time)
+                    types(Clip.JUMP)
+                }
             }
         }
         val obj = project.load().singleObject()
@@ -177,7 +185,10 @@ class ConfigLoaderTest {
         val project = kfgProject("Test", dir.path, dir.path, pixelsPerUnit = 10f) {
             category<HeroCfg>("Heroes", "*.cfg") {
                 objectName { "hero ${++number}" }
-                animations(HeroCfg::clips, sprite = { _, (image) -> image }, seconds = ClipFrame::time)
+                animations(HeroCfg::clips) {
+                    image { it.image }
+                    duration(ClipFrame::time)
+                }
             }
         }
 

@@ -63,15 +63,24 @@ internal class PropertyLayout(
     }
 }
 
+/**
+ * Builder of a property group of the class [T], see
+ * [CategoryBuilder.group][io.github.quillraven.kfgeditor.project.CategoryBuilder.group].
+ */
 @KfgDsl
 class GroupBuilder<T> internal constructor(private val owner: SerialDescriptor) {
     internal val paths = mutableListOf<PropertyPath>()
 
-    /** Adds this property; a map with an enum as key becomes a property per key. */
+    /**
+     * Adds this property to the group.
+     *
+     * A map with enum keys and primitive or enum values adds one property per key.
+     */
     operator fun KProperty1<T, *>.unaryPlus() {
         paths += owner.pathsOf(name)
     }
 
+    /** Adds one property to the group for each of the [keys] of the field [map], in this order. */
     fun <K : Enum<K>> keys(map: KProperty1<T, Map<K, *>>, vararg keys: K) {
         paths += owner.pathsOf(map.name, keys.asList())
     }

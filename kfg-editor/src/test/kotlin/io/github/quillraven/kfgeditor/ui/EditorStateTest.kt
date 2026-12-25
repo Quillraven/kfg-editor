@@ -82,7 +82,10 @@ class EditorStateTest {
             }
             category<HeroCfg>("Heroes", "*.cfg") {
                 shapes(spot)
-                animations(HeroCfg::clips, sprite = { _, (image) -> image }, seconds = ClipFrame::time)
+                animations(HeroCfg::clips) {
+                    image { it.image }
+                    duration(ClipFrame::time)
+                }
             }
         }
         val state = EditorState(project, project.load())

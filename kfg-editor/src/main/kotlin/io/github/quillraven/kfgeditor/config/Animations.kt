@@ -22,6 +22,7 @@ class Animations<T, F> @PublishedApi internal constructor(
     internal val frameDescriptor: SerialDescriptor,
     internal val fieldName: String,
     internal val secondsName: String,
+    internal val folderField: String?,
     private val framesOf: (T) -> AnimationFrames<F>,
     private val sprite: (T, F) -> String,
     private val seconds: (F) -> Float,

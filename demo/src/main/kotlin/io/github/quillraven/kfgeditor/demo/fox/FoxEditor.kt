@@ -2,8 +2,6 @@ package io.github.quillraven.kfgeditor.demo.fox
 
 import androidx.compose.ui.graphics.Color
 import io.github.quillraven.kfgeditor.config.shape
-import io.github.quillraven.kfgeditor.demo.SizeCfg
-import io.github.quillraven.kfgeditor.demo.toCfg
 import io.github.quillraven.kfgeditor.project.KfgProject
 import io.github.quillraven.kfgeditor.project.kfgProject
 import io.github.quillraven.kfgeditor.ui.runKfgEditor
@@ -21,51 +19,47 @@ fun foxProject(cfgDir: String = "assets/fox/cfg"): KfgProject =
 
         category<CharacterCfg>("Characters", "character/*.cfg") {
             shapes(hitbox, collision)
-            animations(
-                CharacterCfg::clips,
-                sprite = { cfg, frame -> "${cfg.atlasKey}/${frame.image}" },
-                seconds = FrameCfg::duration,
-                newFrame = { _, sprite -> newFrame(sprite) },
-            )
+            animations(CharacterCfg::clips) {
+                folder(CharacterCfg::atlasKey)
+                image(FrameCfg::image)
+                duration(FrameCfg::duration, default = 1f / 12f)
+            }
+            newObject("character/{name}.cfg")
             group("General") { +CharacterCfg::life }
             group("Physics") {
                 +CharacterCfg::maxSpeed
                 +CharacterCfg::jumpImpulse
             }
             group("AI") { +CharacterCfg::proximityRange }
-            hide(CharacterCfg::atlasKey, CharacterCfg::size)
-            derive { cfg, size -> cfg.copy(size = size?.toCfg() ?: cfg.size) }
-            newObject("character/{name}.cfg") { folder -> CharacterCfg(atlasKey = folder, size = SizeCfg(0f, 0f)) }
+            hide(CharacterCfg::atlasKey)
+            size(CharacterCfg::size)
         }
 
         category<ItemCfg>("Items", "items.cfg") {
             isGrid = true
             shapes(collision)
             objectName { it.atlasKey }
-            animations(
-                ItemCfg::clips,
-                sprite = { cfg, frame -> "${cfg.atlasKey}/${frame.image}" },
-                seconds = FrameCfg::duration,
-                types = listOf(Clip.IDLE),
-                newFrame = { _, sprite -> newFrame(sprite) },
-            )
+            animations(ItemCfg::clips) {
+                folder(ItemCfg::atlasKey)
+                image(FrameCfg::image)
+                duration(FrameCfg::duration, default = 1f / 12f)
+                types(Clip.IDLE)
+            }
             group("Reward") {
                 +ItemCfg::healing
                 +ItemCfg::score
             }
-            hide(ItemCfg::atlasKey, ItemCfg::size)
-            derive { cfg, size -> cfg.copy(size = size?.toCfg() ?: cfg.size) }
+            hide(ItemCfg::atlasKey)
+            size(ItemCfg::size)
         }
 
         category<PropCfg>("Props", "props.cfg") {
             isGrid = true
             shapes(collision)
             objectName { it.atlasKey.substringAfterLast('/') }
-            staticSprite { it.atlasKey }
-            hide(PropCfg::atlasKey, PropCfg::size)
-            derive { cfg, size -> cfg.copy(size = size?.toCfg() ?: cfg.size) }
-            newObject("props.cfg", sprites = "props/*") { PropCfg(atlasKey = it, size = SizeCfg(0f, 0f)) }
+            stillImage(PropCfg::atlasKey)
+            hide(PropCfg::atlasKey)
+            size(PropCfg::size)
+            newObject("props.cfg", images = "props/*")
         }
     }
-
-private fun newFrame(sprite: String) = FrameCfg(sprite.substringAfterLast('/'), duration = 1f / 12f)

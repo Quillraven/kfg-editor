@@ -3,7 +3,6 @@ package io.github.quillraven.kfgeditor.project
 import io.github.quillraven.kfgeditor.config.Animations
 import io.github.quillraven.kfgeditor.config.Animations.Companion.NO_DIRECTION
 import io.github.quillraven.kfgeditor.config.GroupBuilder
-import io.github.quillraven.kfgeditor.config.ParsedImage
 import io.github.quillraven.kfgeditor.config.PropertyLayout
 import io.github.quillraven.kfgeditor.config.PropertyPath
 import io.github.quillraven.kfgeditor.config.ShapeRole
@@ -11,8 +10,12 @@ import io.github.quillraven.kfgeditor.config.allPaths
 import io.github.quillraven.kfgeditor.config.files
 import io.github.quillraven.kfgeditor.config.pathsOf
 import kotlinx.serialization.KSerializer
+import kotlinx.serialization.descriptors.SerialDescriptor
+import kotlinx.serialization.descriptors.elementNames
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.serializer
 import java.io.File
 import java.nio.file.FileSystems
@@ -20,13 +23,27 @@ import kotlin.enums.enumEntries
 import kotlin.io.path.Path
 import kotlin.reflect.KProperty1
 
+/** Marks the builders of the project DSL, so that a block cannot call functions of an outer block by accident. */
 @DslMarker
 annotation class KfgDsl
 
-/** What a sprite file shows: the [frame] number of the animation [type], facing [direction] if the game has them. */
+/**
+ * The meaning of a sprite file name: frame number [frame] of the animation [type], facing [direction].
+ *
+ * [direction] is `null` for games without directions.
+ */
 data class ImageName<A : Enum<A>, D : Enum<D>>(val type: A, val frame: Int, val direction: D? = null)
 
-/** Describes a game to the editor. A config unit is [pixelsPerUnit] pixels of a sprite. */
+/**
+ * Returns a [KfgProject] that describes a game to the editor, as configured by [build].
+ *
+ * @param title the name of the game.
+ * @param cfgDir the folder of the config files.
+ * @param spriteDir the folder of the images.
+ * @param pixelsPerUnit the number of sprite pixels per config unit.
+ * @throws IllegalArgumentException if a folder does not exist, a config file matches several categories or a category
+ * has no field for one of its shapes.
+ */
 fun kfgProject(
     title: String,
     cfgDir: String,
@@ -48,17 +65,25 @@ fun kfgProject(
     return KfgProject(title, cfgFolder, spriteFolder, pixelsPerUnit, categories)
 }
 
+/** Builder of a [KfgProject], see [kfgProject]. */
 @KfgDsl
 class KfgProjectBuilder internal constructor() {
     @PublishedApi
     internal val categories = mutableListOf<Category<*>>()
 
-    /** A tab with the objects of the [files], glob patterns in the config folder, e.g. `*-slime.cfg`. */
+    /**
+     * Adds a category, a tab of the editor, for objects of the serializable class [T].
+     *
+     * @param name the title of the tab.
+     * @param files glob patterns of the config files, relative to the config folder, e.g. `*.cfg`. A file holds one
+     * object or a list of objects.
+     */
     inline fun <reified T : Any> category(name: String, vararg files: String, build: CategoryBuilder<T>.() -> Unit) {
         categories += CategoryBuilder(name, files.toList(), serializer<T>()).apply(build).build()
     }
 }
 
+/** Builder of a [Category] with config class [T], see [KfgProjectBuilder.category]. */
 @KfgDsl
 class CategoryBuilder<T : Any> @PublishedApi internal constructor(
     private val name: String,
@@ -71,159 +96,194 @@ class CategoryBuilder<T : Any> @PublishedApi internal constructor(
     private var animations: Animations<T, *>? = null
     private var nameOf: ((T) -> String)? = null
     private var stillSpriteOf: ((T) -> String)? = null
+    private var stillImageField: String? = null
+    private var sizeField: String? = null
+    private var folderObjectFile: String? = null
+    private var imageObjects: Pair<String, String>? = null
     private val derivations = mutableListOf<(T, SpriteSize?) -> T>()
     private val checks = mutableListOf<(T) -> String?>()
     private var newObject: ((name: String, sprite: String, sprites: List<String>) -> NewObject<T>?)? = null
     private val options = mutableMapOf<String, () -> List<String>>()
 
-    /** Lists the objects as a grid of large sprites by default, for objects that are known by their look. */
+    /** Whether the objects are listed as a grid of large sprites by default. `false` by default. */
     var isGrid = false
 
-    /** Marks the objects in the list that have this shape, if it sets them apart from the others. */
+    /** The shape that is shown as a badge on the objects in the list that have it. `null` (default) for no badge. */
     var badgeRole: ShapeRole? = null
 
-    /** The shapes that an object can have, in the order in which the editor lists them. */
+    /** Adds the [roles] that objects of this category can have, listed in this order. See [shape]. */
     fun shapes(vararg roles: ShapeRole) {
         this.roles += roles
     }
 
-    /** The properties that the editor lists under [name], in the order in which they are added. */
+    /** Adds a property group titled [name] with the properties added in [build], in that order. */
     fun group(name: String, build: GroupBuilder<T>.() -> Unit) {
         groups[name] = GroupBuilder<T>(serializer.descriptor).apply(build).paths
     }
 
-    /** Never shows these [fields], e.g. because they are derived from others. Shapes and animations need no hiding. */
+    /**
+     * Hides the [fields] from the property panel, e.g. derived values.
+     *
+     * Animation and shape fields are never listed there and need no hiding.
+     */
     fun hide(vararg fields: KProperty1<T, *>) {
         hiddenPaths += fields.flatMap { serializer.descriptor.pathsOf(it.name) }
     }
 
-    /** Never shows these [keys] of the field [map]. */
+    /** Hides the entries of [keys] in the field [map] from the property panel. */
     fun <K : Enum<K>> hide(map: KProperty1<T, Map<K, *>>, keys: List<K>) {
         hiddenPaths += serializer.descriptor.pathsOf(map.name, keys)
     }
 
     /**
-     * The name of an object, which the editor shows in the title of its header and in the object list, and which the
-     * search matches. Without it, an object has the name of its file, so set it for files with several objects.
+     * Sets the function that returns the name of an object, used in the object list, header and search.
+     *
+     * Without it, an object is named after its file. Set it for files with several objects.
      */
     fun objectName(name: (T) -> String) {
         nameOf = name
     }
 
-    /** The file in the sprite folder, without its extension, of an object without animations. */
-    fun staticSprite(path: (T) -> String) {
-        stillSpriteOf = path
+    /**
+     * The field with the image of an object without animations: its path in the sprite folder, without extension.
+     *
+     * Example: `stillImage(PropCfg::atlasKey)`
+     */
+    fun stillImage(field: KProperty1<T, String>) {
+        stillSpriteOf = field
+        stillImageField = field.name
     }
 
     /**
-     * The animations of [field], by default with all values of its enums. [sprite] returns the file of a frame in the
-     * sprite folder, without its extension, and [seconds] is the field with the time that a frame is shown.
-     * [newFrame] is the opposite of [sprite]: a new frame for the file, or null if no frame can be made of it. An object
-     * is only offered the files that [sprite] returns for that frame. Without it, the editor cannot choose images.
-     * [parseImage] is the naming rule of the game: it returns what the file of a sprite shows, or null. By default a
-     * file is named `{type}_{frame}` or, with directions, `{type}_{direction}_{frame}` after the enum values. New
-     * animations and objects get the images of their animations that [newFrame] accepts, in the order of their frame
-     * numbers.
+     * **Show:** the image of an object without animations: its path in the sprite folder, without extension.
+     *
+     * Example: `stillImage { it.atlasKey }`
+     */
+    fun stillImage(path: (obj: T) -> String) {
+        stillSpriteOf = path
+        stillImageField = null
+    }
+
+    /**
+     * The field with the size of an object. The editor fills it in: the size of its image in config units.
+     *
+     * The field needs a class with `width` and `height` of type [Float]. It is hidden from the property panel and
+     * written on save. The image is the still image or the first frame of the first animation.
+     *
+     * Example: `size(CharacterCfg::size)`
+     */
+    fun size(field: KProperty1<T, *>) {
+        hide(field)
+        sizeField = field.name
+        derive { value, size -> if (size == null) value else value.with(field.name, size.toJson()) }
+    }
+
+    /**
+     * The animations in [field]. Each frame of class [F] is one image with a duration.
+     *
+     * Say in [build] how the editor shows a frame and how it creates one:
+     * ```
+     * animations(CharacterCfg::clips) {
+     *     // show
+     *     folder { it.atlasKey }            // images of this object: fox/
+     *     image { it.image }                // image of this frame: fox/run_0.png
+     *     duration(FrameCfg::duration)      // also saved when you change it
+     *     // edit
+     *     newFrame { fileName -> FrameCfg(image = fileName, duration = 0.1f) }
+     * }
+     * ```
      */
     inline fun <reified A : Enum<A>, reified D : Enum<D>, reified F> animations(
         field: KProperty1<T, Map<A, Map<D, List<F>>>>,
-        noinline sprite: (T, F) -> String,
-        seconds: KProperty1<F, Float>,
-        types: List<A> = enumEntries<A>(),
-        directions: List<D> = enumEntries<D>(),
-        noinline newFrame: ((T, sprite: String) -> F?)? = null,
-        noinline parseImage: ((sprite: String) -> ImageName<A, D>?)? = { defaultDirectedImageName(it) },
-    ) = addAnimations(
-        Animations(
-            types = types.map { it.name },
-            directions = directions.map { it.name },
-            frameDescriptor = serializer<F>().descriptor,
-            fieldName = field.name,
-            framesOf = { value ->
+        build: AnimationsBuilder<T, A, D, F>.() -> Unit,
+    ) {
+        val builder = AnimationsBuilder<T, A, D, F>(enumEntries<A>(), enumEntries<D>(), serializer<F>()) {
+            defaultDirectedImageName<A, D>(it)
+        }
+        builder.apply(build)
+        addAnimations(
+            builder.build<T>(field.name) { value ->
                 field.get(value).entries.associate { [type, frames] -> type.name to frames.mapKeys { it.key.name } }
             },
-            sprite = sprite,
-            secondsName = seconds.name,
-            seconds = seconds,
-            frameOf = newFrame?.let { create ->
-                { value, path ->
-                    create(value, path)
-                        ?.takeIf { isSameSprite(sprite(value, it), path) }
-                        ?.let { Json.encodeToJsonElement(serializer<F>(), it) as JsonObject }
-                }
-            },
-            parser = parseImage?.let { parse ->
-                { sprite ->
-                    parse(sprite)?.let { [type, frame, direction] ->
-                        ParsedImage(type.name, direction?.name ?: NO_DIRECTION, frame)
-                    }
-                }
-            },
-        ),
-    )
+        )
+    }
 
-    /** The animations of [field] of a game without directions, see the other [animations]. */
+    /** The animations in [field] of a game without directions, see the other [animations]. */
     @JvmName("animationsWithoutDirections")
     inline fun <reified A : Enum<A>, reified F> animations(
         field: KProperty1<T, Map<A, List<F>>>,
-        noinline sprite: (T, F) -> String,
-        seconds: KProperty1<F, Float>,
-        types: List<A> = enumEntries<A>(),
-        noinline newFrame: ((T, sprite: String) -> F?)? = null,
-        noinline parseImage: ((sprite: String) -> ImageName<A, *>?)? = { defaultImageName<A>(it) },
-    ) = addAnimations(
-        Animations(
-            types = types.map { it.name },
-            directions = listOf(NO_DIRECTION),
-            frameDescriptor = serializer<F>().descriptor,
-            fieldName = field.name,
-            framesOf = { value ->
+        build: AnimationsBuilder<T, A, Nothing, F>.() -> Unit,
+    ) {
+        val builder = AnimationsBuilder<T, A, Nothing, F>(enumEntries<A>(), emptyList(), serializer<F>()) {
+            defaultImageName<A>(it)
+        }
+        builder.apply(build)
+        addAnimations(
+            builder.build<T>(field.name) { value ->
                 field.get(value).entries.associate { [type, frames] -> type.name to mapOf(NO_DIRECTION to frames) }
             },
-            sprite = sprite,
-            secondsName = seconds.name,
-            seconds = seconds,
-            frameOf = newFrame?.let { create ->
-                { value, path ->
-                    create(value, path)
-                        ?.takeIf { isSameSprite(sprite(value, it), path) }
-                        ?.let { Json.encodeToJsonElement(serializer<F>(), it) as JsonObject }
-                }
-            },
-            parser = parseImage?.let { parse ->
-                { sprite -> parse(sprite)?.let { [type, frame] -> ParsedImage(type.name, NO_DIRECTION, frame) } }
-            },
-        ),
-    )
+        )
+    }
 
     /**
-     * Sets the values that follow from others whenever the project is saved. [derivation] returns the object with them;
-     * `size` is the size of the sprite that stands for the object, its still image or the first frame of its first
-     * animation, or null without that image. An [IllegalArgumentException] prevents saving.
+     * Adds a [derivation] that updates values which follow from others, applied on save and when an object is created.
+     *
+     * [derivation] returns the updated object. `size` is the size in config units of the still image or of the
+     * first frame of the first animation, or `null` if that image is missing. Throwing [IllegalArgumentException]
+     * prevents saving.
      */
     fun derive(derivation: (value: T, size: SpriteSize?) -> T) {
         derivations += derivation
     }
 
-    /** A rule of the game: [problem] returns why the object breaks it, or null. */
+    /** Adds a validation rule: [problem] returns why an object is invalid, or `null` if it is valid. */
     fun check(problem: (value: T) -> String?) {
         checks += problem
     }
 
     /**
-     * Offers to create objects. [create] returns a new object that shows the file `sprite` of `sprites`, or null if no
-     * object can be made of it. `name` is what the user typed for a category without [objectName].
+     * Lets the user create an animated object from a folder of images. The folder name is written into the field of
+     * [AnimationsBuilder.folder].
+     *
+     * All other fields need default values, except the one of [size].
+     *
+     * Example: `newObject("character/{name}.cfg")`
+     *
+     * @param file the config file for the new object. `{name}` is replaced by the name that the user types.
      */
-    fun newObject(create: (name: String, sprite: String, sprites: List<String>) -> NewObject<T>?) {
-        newObject = create
+    fun newObject(file: String) {
+        folderObjectFile = file
+        imageObjects = null
+        newObject = null
     }
 
     /**
-     * Offers an object for every sprite folder with an image of the first animation type, by the first such image.
-     * [create] returns the object that shows the `folder`, which is added to [file]; `{name}` in it stands for what the
-     * user typed.
+     * Lets the user create an object from a single image, which is written into the field of [stillImage].
+     *
+     * All other fields need default values, except the one of [size].
+     *
+     * Example: `newObject("props.cfg", images = "rock_*")`
+     *
+     * @param file the config file for the new object. `{name}` is replaced by the name that the user types.
+     * @param images a glob pattern for the images to choose from.
      */
-    fun newObject(file: String, create: (folder: String) -> T) = newObject { name, sprite, sprites ->
+    fun newObject(file: String, images: String) {
+        imageObjects = file to images
+        folderObjectFile = null
+        newObject = null
+    }
+
+    /**
+     * **Edit:** lets the user create an animated object from a folder of images.
+     *
+     * [create] is the reverse of [AnimationsBuilder.folder]: put the `folder` into the field that `folder { }` reads.
+     * The editor then adds the animations from the images of that folder.
+     *
+     * Example: `newObject("character/{name}.cfg") { folder -> CharacterCfg(atlasKey = folder) }`
+     *
+     * @param file the config file for the new object. `{name}` is replaced by the name that the user types.
+     */
+    fun newObject(file: String, create: (folder: String) -> T) = offerObjects { name, sprite, sprites ->
         val folder = sprite.substringBeforeLast('/', "")
         if (folder.isEmpty() || animations?.isFirstImage(sprite, sprites) != true) {
             null
@@ -233,17 +293,63 @@ class CategoryBuilder<T : Any> @PublishedApi internal constructor(
     }
 
     /**
-     * Offers an object for every sprite that matches the glob pattern [sprites], e.g. all files of a folder. [create] returns the
-     * object that shows it, which is added to [file], see the other [newObject].
+     * **Edit:** lets the user create an object without animations from a single image.
+     *
+     * [create] is the reverse of [stillImage]: put the `image` into the field that `stillImage { }` reads.
+     *
+     * Example: `newObject("props.cfg", images = "rock_*") { image -> PropCfg(atlasKey = image) }`
+     *
+     * @param file the config file for the new object. `{name}` is replaced by the name that the user types.
+     * @param images a glob pattern for the images to choose from.
      */
-    fun newObject(file: String, sprites: String, create: (sprite: String) -> T) {
-        val matcher = FileSystems.getDefault().getPathMatcher("glob:$sprites")
-        newObject { name, sprite, _ ->
+    fun newObject(file: String, images: String, create: (image: String) -> T) {
+        val matcher = FileSystems.getDefault().getPathMatcher("glob:$images")
+        offerObjects { name, sprite, _ ->
             if (matcher.matches(Path(sprite))) NewObject(file.replace("{name}", name), create(sprite)) else null
         }
     }
 
-    /** The [choices] of a text [field] or a list of texts. */
+    internal fun offerObjects(create: (name: String, sprite: String, sprites: List<String>) -> NewObject<T>?) {
+        newObject = create
+        folderObjectFile = null
+        imageObjects = null
+    }
+
+    private fun T.with(field: String, value: JsonElement): T {
+        val json = Json.encodeToJsonElement(serializer, this) as JsonObject
+        return Json.decodeFromJsonElement(serializer, JsonObject(json + (field to value)))
+    }
+
+    private fun SpriteSize.toJson() =
+        JsonObject(mapOf("width" to JsonPrimitive(width), "height" to JsonPrimitive(height)))
+
+    /** An object with only the [value] in its [field], and a size that is derived later. */
+    private fun objectOf(field: String, value: String): T {
+        val size = sizeField?.let { it to SpriteSize(0f, 0f).toJson() }
+        val json = JsonObject(mapOf(field to JsonPrimitive(value)) + listOfNotNull(size))
+        return Json.decodeFromJsonElement(serializer, json)
+    }
+
+    // the fields are only known once the whole category is described
+    private fun resolveNewObject() {
+        fun checked(field: String?, needed: String): String {
+            requireNotNull(field) { "Category '$name' needs $needed for newObject" }
+            val missing = serializer.descriptor.requiredFields() - setOfNotNull(field, sizeField)
+            require(missing.isEmpty()) { "Category '$name' needs default values for $missing for newObject" }
+            return field
+        }
+
+        folderObjectFile?.let { file ->
+            val field = checked(animations?.folderField, "folder(field)")
+            newObject(file) { folder -> objectOf(field, folder) }
+        }
+        imageObjects?.let { [file, images] ->
+            val field = checked(stillImageField, "stillImage(field)")
+            newObject(file, images) { image -> objectOf(field, image) }
+        }
+    }
+
+    /** Restricts the text [field], or list of texts, to a selection of [choices]. */
     fun options(field: KProperty1<T, *>, choices: () -> List<String>) {
         options[field.name] = choices
     }
@@ -255,6 +361,7 @@ class CategoryBuilder<T : Any> @PublishedApi internal constructor(
 
     @PublishedApi
     internal fun build(): Category<T> {
+        resolveNewObject()
         val owners = listOfNotNull(serializer.descriptor, animations?.frameDescriptor)
         // a role can have fields of several config classes, of which a category only keeps its own
         val ownRoles = roles.associateWith { role ->
@@ -291,3 +398,7 @@ class CategoryBuilder<T : Any> @PublishedApi internal constructor(
         return PropertyLayout(descriptor, groups, others, options.mapValues { it.value() })
     }
 }
+
+/** The fields without a default value. */
+internal fun SerialDescriptor.requiredFields(): Set<String> =
+    elementNames.filterIndexed { index, _ -> !isElementOptional(index) }.toSet()

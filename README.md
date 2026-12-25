@@ -58,18 +58,18 @@ kfgProject("Slime demo", cfgDir, SPRITE_DIR, PIXELS_PER_UNIT) {
 
     category<SlimeCfg>("Slimes", "slime/*.cfg") {
         shapes(hurtbox, hitbox, collision)
-        animations(
-            SlimeCfg::keyFrames,
-            sprite = { cfg, frame -> "${cfg.atlasKey}/${frame.atlasKey}_${frame.frameIdx}" },
-            seconds = KeyFrameCfg::duration,
-        )
+        animations(SlimeCfg::keyFrames) {
+            folder(SlimeCfg::atlasKey)
+            image { "${it.atlasKey}_${it.frameIdx}" }
+            duration(KeyFrameCfg::duration)
+        }
         group("Combat") {
             keys(SlimeCfg::stats, Stat.HEALTH, Stat.REGENERATION, Stat.SPEED, Stat.DAMAGE)
             +SlimeCfg::aggroRadius
         }
         group("Loot") { +SlimeCfg::loot }
         group("Visual") { +SlimeCfg::atlasKey }
-        hide(SlimeCfg::size)
+        size(SlimeCfg::size)
         check { cfg ->
             val isWrong = cfg.loot.any { it.minCount > it.maxCount }
             if (isWrong) "A loot has a larger minimum than maximum count" else null
@@ -186,7 +186,11 @@ fun main() {
 
         category<Hero>("Heroes", "hero.cfg") {
             shapes(hitbox, collision)
-            animations(Hero::clips, sprite = { _, frame -> "hero/${frame.image}" }, seconds = Frame::duration)
+            animations(Hero::clips) {
+                folder { "hero" }
+                image(Frame::image)
+                duration(Frame::duration)
+            }
             group("General") { +Hero::life }
         }
     }
@@ -214,21 +218,47 @@ and other view settings between starts.
 | `category<T>(name, files...)`                 | A tab for objects of the class `T`. `files` are glob patterns in the config folder; a file holds one object or a list.                              |
 | `shape(name, color) { rect(...) }`            | A kind of shape, also `circle`, `ellipse` and `point`. A field of the frame class is drawn per frame. One shape can list fields of several classes. |
 | `shapes(...)`                                 | The shapes that objects of a category can have.                                                                                                     |
-| `animations(field, sprite, seconds)`          | The animations in `Map<Type, List<Frame>>` or `Map<Type, Map<Direction, List<Frame>>>`.                                                             |
-| `newFrame`                                    | Optional argument of `animations`: a frame for an image, to choose images and add frames.                                                           |
-| `parseImage`                                  | Optional argument of `animations`, for files not named `{type}_{frame}` or `{type}_{direction}_{frame}`.                                            |
-| `staticSprite { }`                            | The image of an object without animations.                                                                                                          |
+| `animations(field) { }`                       | The animations in `Map<Type, List<Frame>>` or `Map<Type, Map<Direction, List<Frame>>>`, see [Animations](#animations).                              |
+| `stillImage(field)`                           | The image of an object without animations.                                                                                                          |
 | `objectName { }`                              | The name of an object in a file that holds several.                                                                                                 |
 | `group(name) { +T::field }`, `keys(map, ...)` | The order and grouping of properties. The rest is listed under "Other".                                                                             |
+| `size(field)`                                 | The size of the object's image in config units, filled in by the editor.                                                                            |
 | `hide(...)`                                   | Properties that are never shown.                                                                                                                    |
 | `options(field) { }`                          | The choices of a text field.                                                                                                                        |
 | `derive { value, size -> }`                   | Values that follow from others, updated on save. `size` is the size of the object's image.                                                          |
 | `check { value -> }`                          | A rule of your game; returns the problem or `null`.                                                                                                 |
-| `newObject(file) { folder -> }`               | Creates an animated object for a sprite folder. `{name}` in `file` is what the user types.                                                          |
-| `newObject(file, sprites) { sprite -> }`      | Creates an object for an image that matches the pattern `sprites`, e.g. `props/*`.                                                                  |
-| `newObject { name, sprite, sprites -> }`      | For any other way to create an object from an image.                                                                                                |
+| `newObject(file)`                             | Creates an animated object for a folder of images. `{name}` in `file` is what the user types.                                                       |
+| `newObject(file, images)`                     | Creates an object for an image that matches the pattern `images`, e.g. `props/*`.                                                                   |
 
 The demos in [`demo/src`](demo/src/main/kotlin/io/github/quillraven/kfgeditor/demo) use most of these.
+
+## Animations
+
+A frame is one image with a duration. Name the fields that hold them, and the editor reads and writes them:
+
+```kotlin
+animations(CharacterCfg::clips) {
+    folder(CharacterCfg::atlasKey)  // the images of a character, e.g. sprite/fox/
+    image(FrameCfg::image)          // the image of a frame, e.g. sprite/fox/run_0.png
+    duration(FrameCfg::duration)    // in seconds
+}
+size(CharacterCfg::size)            // filled in from the image and pixelsPerUnit
+newObject("character/{name}.cfg")   // a new character for a folder of images
+```
+
+Adding frames and objects this way needs default values for all other fields of their classes, except `size`.
+
+If a file name is built from several fields, say how to build it and how to take it apart:
+
+```kotlin
+image { "${it.atlasKey}_${it.frameIdx}" }  // frame to file name
+newFrame { fileName -> ... }               // file name to frame, or null
+```
+
+`folder { }`, `stillImage { }` and `newObject(file) { folder -> }` work the same way for special cases.
+
+There are three optional settings for `animations`: `types(...)` and `directions(...)` limit what the editor offers, and
+`parseImage { }` is for files that are not named `{type}_{frame}` or `{type}_{direction}_{frame}`.
 
 ## Deleting objects
 

@@ -12,7 +12,7 @@ enum class Side(internal val column: Int, internal val row: Int, private vararg 
     NORTH_WEST(0, 0, "NW", "UP_LEFT", "LEFT_UP");
 
     companion object {
-        /** The side that a game's direction called [name] stands for, e.g. `LEFT` or `NORTH_EAST`, or null. */
+        /** Returns the side for the direction [name], e.g. `LEFT` or `NORTH_EAST`, or `null` if it is unknown. */
         fun of(name: String): Side? = entries.firstOrNull { it.name == name || name in it.names }
     }
 }

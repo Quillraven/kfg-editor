@@ -4,6 +4,7 @@ import androidx.compose.ui.graphics.Color
 import io.github.quillraven.kfgeditor.config.shape
 import kotlinx.serialization.Serializable
 import kotlin.io.path.createTempDirectory
+import kotlin.io.path.createTempDirectory
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -27,6 +28,12 @@ private data class Unit1(val folder: String, val body: Area? = null, val steps: 
 @Serializable
 private data class Thing(val image: String, val body: Area? = null)
 
+@Serializable
+private data class Extent(val width: Float, val height: Float)
+
+@Serializable
+private data class Auto(val folder: String, val size: Extent, val steps: Map<Move, List<Step>> = emptyMap())
+
 class ProjectDslTest {
     private val dir = createTempDirectory("kfg-dsl").toFile().apply { deleteOnExit() }
 
@@ -37,19 +44,19 @@ class ProjectDslTest {
         }
         category<Unit1>("Units", "unit/*.cfg") {
             shapes(body)
-            animations(
-                Unit1::steps,
-                sprite = { unit, step -> "${unit.folder}/${step.image}" },
-                seconds = Step::time,
-                newFrame = { _, sprite -> Step(sprite.substringAfterLast('/'), 0.1f) },
-            )
+            animations(Unit1::steps) {
+                folder { it.folder }
+                image { it.image }
+                duration(Step::time)
+                newFrame { Step(it, 0.1f) }
+            }
             newObject("unit/{name}.cfg") { folder -> Unit1(folder) }
         }
         category<Thing>("Things", "thing.cfg") {
             shapes(body)
-            staticSprite { it.image }
+            stillImage { it.image }
             objectName { it.image }
-            newObject("thing.cfg", sprites = "things/*") { Thing(it) }
+            newObject("thing.cfg", images = "things/*") { Thing(it) }
         }
     }
 
@@ -102,5 +109,31 @@ class ProjectDslTest {
         assertEquals("things/rock", create("things/rock")?.value?.image)
         assertNull(create("things/big/rock"))
         assertNull(create("hero/idle_1"))
+    }
+
+    @Test
+    fun `fields are enough to create frames and objects and to fill in the size`() {
+        val dir = createTempDirectory().toFile()
+        val auto = kfgProject("Auto", dir.path, dir.path, pixelsPerUnit = 1f) {
+            category<Auto>("Autos", "*.cfg") {
+                animations(Auto::steps) {
+                    folder(Auto::folder)
+                    image(Step::image)
+                    duration(Step::time, default = 0.5f)
+                }
+                size(Auto::size)
+                newObject("{name}.cfg")
+            }
+        }
+
+        @Suppress("UNCHECKED_CAST")
+        val category = auto.categories.single() as Category<Auto>
+        val created = assertNotNull(category.newObject).invoke("bob", "hero/idle_0", listOf("hero/idle_0"))
+        val value = assertNotNull(created).value
+        val frame = assertNotNull(category.animations).newFrame(value, "hero/idle_1")
+
+        assertEquals("hero", value.folder)
+        assertEquals("""{"image":"idle_1","time":0.5}""", frame.toString())
+        assertEquals(Extent(2f, 3f), category.derivations.single()(value, SpriteSize(2f, 3f)).size)
     }
 }
