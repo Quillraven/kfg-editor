@@ -231,6 +231,8 @@ and other view settings between starts.
 | `newObject(file)`                             | Creates an animated object for a folder of images. `{name}` in `file` is what the user types.                                                       |
 | `newObject(file, images)`                     | Creates an object for an image that matches the pattern `images`, e.g. `props/*`.                                                                   |
 
+Fields that the description refers to, like `T::field`, must not have a `@SerialName`. Enum entries can have one.
+
 The demos in [`demo/src`](demo/src/main/kotlin/io/github/quillraven/kfgeditor/demo) use most of these.
 
 ## Animations

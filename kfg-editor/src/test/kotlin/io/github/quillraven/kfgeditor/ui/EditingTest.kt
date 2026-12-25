@@ -2,10 +2,12 @@ package io.github.quillraven.kfgeditor.ui
 
 import androidx.compose.ui.unit.IntRect
 import io.github.quillraven.kfgeditor.HERO_FILE
+import io.github.quillraven.kfgeditor.HeroCfg
 import io.github.quillraven.kfgeditor.boxGame
 import io.github.quillraven.kfgeditor.config.Bounds
 import io.github.quillraven.kfgeditor.config.Geometry
 import io.github.quillraven.kfgeditor.config.load
+import io.github.quillraven.kfgeditor.project.kfgProject
 import java.io.File
 import java.nio.file.Files
 import kotlin.test.AfterTest
@@ -345,5 +347,21 @@ class EditingTest {
         state.editing.undo()
         state.editing.undo()
         assertEquals(listOf(first, second), state.loaded.objects)
+    }
+
+    @Test
+    fun `saving a new object creates the missing folder of its file`() {
+        val project = kfgProject("Test", dir.path, dir.path, pixelsPerUnit = 1f) {
+            category<HeroCfg>("Heroes", "a/b/*.cfg") {
+                stillImage { "g" }
+                newObject("a/b/{name}.cfg", images = "*") { HeroCfg(clips = emptyMap()) }
+            }
+        }
+        val state = EditorState(project, project.load())
+        assertEquals(null, state.editing.createObject(state.category, "ghost", "g"))
+
+        assertTrue(state.editing.save(), state.editing.error)
+
+        assertEquals(listOf("ghost"), project.load().objects.map { it.name })
     }
 }

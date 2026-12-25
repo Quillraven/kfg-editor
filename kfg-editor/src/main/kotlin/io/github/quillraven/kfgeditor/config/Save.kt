@@ -69,6 +69,7 @@ private fun <T : Any> Category<T>.write(file: File, objects: List<EditorObject>)
         else -> fileJson.encodeToString(serializer, values.single())
     }
     if (!file.exists()) {
+        Files.createDirectories(file.absoluteFile.parentFile.toPath())
         file.writeText(text)
         return
     }

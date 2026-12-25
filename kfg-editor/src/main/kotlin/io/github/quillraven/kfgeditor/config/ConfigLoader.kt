@@ -8,6 +8,7 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import java.io.File
+import java.io.IOException
 import java.nio.file.FileSystems
 
 /** The [objects] of a project and the [problems] found while reading them, see [load]. */
@@ -43,13 +44,19 @@ class LoadedProject internal constructor(
  */
 fun KfgProject.load(): LoadedProject {
     val problems = mutableListOf<String>()
+    fun skip(file: File, reason: Exception): List<EditorObject> {
+        problems += "${file.name}: ${reason.message}"
+        return emptyList()
+    }
+
     val objects = categories.flatMap { category ->
         category.files(cfgDir).flatMap { file ->
             try {
                 category.readFile(file)
             } catch (e: IllegalArgumentException) {
-                problems += "${file.name}: ${e.message}"
-                emptyList()
+                skip(file, e)
+            } catch (e: IOException) {
+                skip(file, e)
             }
         }
     }
@@ -87,7 +94,7 @@ internal fun <T : Any> Category<T>.read(file: File, source: JsonElement): Object
     val json = Json.encodeToJsonElement(serializer, value) as JsonObject
     val fullJson = jsonWithDefaults.encodeToJsonElement(serializer, value) as JsonObject
     val frames = animations?.read(value, json, shapeRoles).orEmpty()
-    val sprite = frames.values.firstOrNull()?.values?.firstOrNull()?.firstOrNull()?.sprite
+    val sprite = frames.values.flatMap { it.values }.flatten().firstOrNull()?.sprite
         ?: requireNotNull(stillSpriteOf?.invoke(value)) { "An object has neither an animation nor a still sprite" }
     return ObjectContent(
         value = value,

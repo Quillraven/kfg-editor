@@ -12,7 +12,9 @@ enum class Side(internal val column: Int, internal val row: Int, private vararg 
     NORTH_WEST(0, 0, "NW", "UP_LEFT", "LEFT_UP");
 
     companion object {
-        /** Returns the side for the direction [name], e.g. `LEFT` or `NORTH_EAST`, or `null` if it is unknown. */
-        fun of(name: String): Side? = entries.firstOrNull { it.name == name || name in it.names }
+        /** Returns the side for the direction [name] in any case, e.g. `LEFT` or `north_east`, or `null` if unknown. */
+        fun of(name: String): Side? = entries.firstOrNull { side ->
+            side.name.equals(name, ignoreCase = true) || side.names.any { it.equals(name, ignoreCase = true) }
+        }
     }
 }

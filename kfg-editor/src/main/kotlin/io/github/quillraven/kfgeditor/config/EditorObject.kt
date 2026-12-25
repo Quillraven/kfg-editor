@@ -54,7 +54,7 @@ internal class ObjectContent(
     val value: Any,
     val json: JsonObject,
     val name: String,
-    /** The sprite that stands for the object: its still image or a frame of its first animation. */
+    /** The sprite that stands for the object: its first frame or, without any, its still image. */
     val sprite: String,
     val animations: AnimationFrames<Frame>,
     val shapes: List<Shape>,

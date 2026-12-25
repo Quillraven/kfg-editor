@@ -102,11 +102,19 @@ internal fun SerialDescriptor.pathsOf(field: String): List<PropertyPath> {
 
 internal fun SerialDescriptor.pathsOf(field: String, keys: List<Enum<*>>): List<PropertyPath> {
     val keyType = fieldType(field).getElementDescriptor(0)
-    return keys.map { PropertyPath(field, keyType.getElementName(it.ordinal)) }
+    return keys.map { PropertyPath(field, keyType.serialName(it)) }
 }
 
-private fun SerialDescriptor.fieldType(field: String): SerialDescriptor {
+/** The name of the [entry] in the config, which `@SerialName` can change. The receiver describes its enum. */
+@PublishedApi
+internal fun SerialDescriptor.serialName(entry: Enum<*>): String = getElementName(entry.ordinal)
+
+/**
+ * The type of the [field], a Kotlin property name. Fails with an [IllegalArgumentException] if the config does not have
+ * it, also because of a `@SerialName`, which a property reference does not know.
+ */
+internal fun SerialDescriptor.fieldType(field: String): SerialDescriptor {
     val index = elementNames.indexOf(field)
-    require(index >= 0) { "$serialName has no serialized field '$field'" }
+    require(index >= 0) { "$serialName has no serialized field '$field'. It must not have a @SerialName" }
     return getElementDescriptor(index)
 }

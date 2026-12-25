@@ -19,4 +19,9 @@ class SideTest {
         assertNull(Side.of("FORWARD"))
         assertNull(Side.of(NO_DIRECTION))
     }
+
+    @Test
+    fun `the case of a direction name does not matter`() {
+        assertEquals(listOf(Side.SOUTH, Side.NORTH_EAST), listOf("down", "north_east").map { Side.of(it) })
+    }
 }

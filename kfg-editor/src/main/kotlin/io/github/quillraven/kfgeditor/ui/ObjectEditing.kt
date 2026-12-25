@@ -369,7 +369,7 @@ internal class ObjectEditing(private val state: EditorState) {
         return null
     }
 
-    private fun File.holdsEmptyList(): Boolean = readText().filterNot(Char::isWhitespace) == "[]"
+    private fun File.holdsEmptyList(): Boolean = canRead() && readText().filterNot(Char::isWhitespace) == "[]"
 
     private fun <T : Any> Category<T>.tryNewObject(name: String, sprite: String): Pair<File, ObjectContent>? {
         val created = newObject?.invoke(name, sprite, state.spriteNames) ?: return null

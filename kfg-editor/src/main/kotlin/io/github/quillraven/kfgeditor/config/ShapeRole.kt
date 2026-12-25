@@ -25,8 +25,7 @@ class ShapeRole internal constructor(val name: String, val color: Color, interna
 
 @PublishedApi
 internal class ShapeField(val geometry: Geometry, val owner: SerialDescriptor, val name: String) {
-    val isList: Boolean
-        get() = owner.getElementDescriptor(owner.getElementIndex(name)).kind == StructureKind.LIST
+    val isList: Boolean = owner.fieldType(name).kind == StructureKind.LIST
 }
 
 /**
@@ -75,15 +74,20 @@ internal fun ShapeRole.readShapes(json: JsonObject, owner: SerialDescriptor, isF
         .filter { it.owner == owner }
         .flatMap { field ->
             val (geometry, name) = field
-            json[name].items().mapIndexed { index, item ->
+            items(name, json[name]).mapIndexed { index, item ->
                 Shape(this, geometry, toBounds(geometry, item), ShapeId(name, index, isFrameShape))
             }
         }
 
-private fun JsonElement?.items(): List<JsonObject> = when (this) {
-    null, JsonNull -> emptyList()
-    is JsonArray -> map { it as JsonObject }
-    else -> listOf(this as JsonObject)
+private fun ShapeRole.items(field: String, json: JsonElement?): List<JsonObject> {
+    val items = when (json) {
+        null, JsonNull -> emptyList()
+        is JsonArray -> json
+        else -> listOf(json)
+    }
+    return items.map { item ->
+        requireNotNull(item as? JsonObject) { "The field '$field' of shape '$name' does not hold objects" }
+    }
 }
 
 private fun ShapeRole.toBounds(geometry: Geometry, json: JsonObject): Bounds {

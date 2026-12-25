@@ -7,8 +7,10 @@ import io.github.quillraven.kfgeditor.config.PropertyLayout
 import io.github.quillraven.kfgeditor.config.PropertyPath
 import io.github.quillraven.kfgeditor.config.ShapeRole
 import io.github.quillraven.kfgeditor.config.allPaths
+import io.github.quillraven.kfgeditor.config.fieldType
 import io.github.quillraven.kfgeditor.config.files
 import io.github.quillraven.kfgeditor.config.pathsOf
+import io.github.quillraven.kfgeditor.config.serialName
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.descriptors.elementNames
@@ -40,9 +42,9 @@ data class ImageName<A : Enum<A>, D : Enum<D>>(val type: A, val frame: Int, val 
  * @param title the name of the game.
  * @param cfgDir the folder of the config files.
  * @param spriteDir the folder of the images.
- * @param pixelsPerUnit the number of sprite pixels per config unit.
- * @throws IllegalArgumentException if a folder does not exist, a config file matches several categories or a category
- * has no field for one of its shapes.
+ * @param pixelsPerUnit the number of sprite pixels per config unit, more than 0.
+ * @throws IllegalArgumentException if the description is wrong, e.g. a folder does not exist, there is no category or a
+ * config file matches several of them.
  */
 fun kfgProject(
     title: String,
@@ -55,7 +57,9 @@ fun kfgProject(
     listOf(cfgFolder, spriteFolder).forEach {
         require(it.isDirectory) { "The folder ${it.absolutePath} does not exist" }
     }
+    require(pixelsPerUnit > 0f) { "pixelsPerUnit must be more than 0 but is $pixelsPerUnit" }
     val categories = KfgProjectBuilder().apply(build).categories
+    require(categories.isNotEmpty()) { "The project '$title' needs at least one category" }
     val claims = categories
         .flatMap { category -> category.files(cfgFolder).map { it to category.name } }
         .groupBy { it.first }
@@ -110,7 +114,10 @@ class CategoryBuilder<T : Any> @PublishedApi internal constructor(
     /** Whether the objects are listed as a grid of large sprites by default. `false` by default. */
     var isGrid = false
 
-    /** The shape that is shown as a badge on the objects in the list that have it. `null` (default) for no badge. */
+    /**
+     * The shape, one of [shapes], that is shown as a badge on the objects in the list that have it. `null` (default)
+     * for no badge.
+     */
     var badgeRole: ShapeRole? = null
 
     /** Adds the [roles] that objects of this category can have, listed in this order. See [shape]. */
@@ -118,8 +125,9 @@ class CategoryBuilder<T : Any> @PublishedApi internal constructor(
         this.roles += roles
     }
 
-    /** Adds a property group titled [name] with the properties added in [build], in that order. */
+    /** Adds a property group with the unique title [name] and the properties added in [build], in that order. */
     fun group(name: String, build: GroupBuilder<T>.() -> Unit) {
+        require(name !in groups) { "Category '${this.name}' has several groups called '$name'" }
         groups[name] = GroupBuilder<T>(serializer.descriptor).apply(build).paths
     }
 
@@ -217,13 +225,17 @@ class CategoryBuilder<T : Any> @PublishedApi internal constructor(
         field: KProperty1<T, Map<A, Map<D, List<F>>>>,
         build: AnimationsBuilder<T, A, D, F>.() -> Unit,
     ) {
-        val builder = AnimationsBuilder<T, A, D, F>(enumEntries<A>(), enumEntries<D>(), serializer<F>()) {
-            defaultDirectedImageName<A, D>(it)
-        }
+        val types = serializer<A>().descriptor
+        val directions = serializer<D>().descriptor
+        val builder = AnimationsBuilder<T, A, D, F>(
+            enumEntries<A>(), enumEntries<D>(), types, directions, serializer<F>(),
+        ) { defaultDirectedImageName<A, D>(it) }
         builder.apply(build)
         addAnimations(
             builder.build<T>(field.name) { value ->
-                field.get(value).entries.associate { [type, frames] -> type.name to frames.mapKeys { it.key.name } }
+                field.get(value).entries.associate { [type, frames] ->
+                    types.serialName(type) to frames.mapKeys { directions.serialName(it.key) }
+                }
             },
         )
     }
@@ -234,13 +246,16 @@ class CategoryBuilder<T : Any> @PublishedApi internal constructor(
         field: KProperty1<T, Map<A, List<F>>>,
         build: AnimationsBuilder<T, A, Nothing, F>.() -> Unit,
     ) {
-        val builder = AnimationsBuilder<T, A, Nothing, F>(enumEntries<A>(), emptyList(), serializer<F>()) {
-            defaultImageName<A>(it)
-        }
+        val types = serializer<A>().descriptor
+        val builder = AnimationsBuilder<T, A, Nothing, F>(
+            enumEntries<A>(), emptyList(), types, null, serializer<F>(),
+        ) { defaultImageName<A>(it) }
         builder.apply(build)
         addAnimations(
             builder.build<T>(field.name) { value ->
-                field.get(value).entries.associate { [type, frames] -> type.name to mapOf(NO_DIRECTION to frames) }
+                field.get(value).entries.associate { [type, frames] ->
+                    types.serialName(type) to mapOf(NO_DIRECTION to frames)
+                }
             },
         )
     }
@@ -414,6 +429,9 @@ class CategoryBuilder<T : Any> @PublishedApi internal constructor(
 
     @PublishedApi
     internal fun build(): Category<T> {
+        // fails for a field that the config does not have; the other fields are checked where they are added
+        val fields = listOfNotNull(nameField, stillImageField, animations?.fieldName, animations?.folderField)
+        (fields + options.keys).forEach(serializer.descriptor::fieldType)
         val objectRules = rules.map { it() }
         val owners = listOfNotNull(serializer.descriptor, animations?.frameDescriptor)
         // a role can have fields of several config classes, of which a category only keeps its own
@@ -427,7 +445,9 @@ class CategoryBuilder<T : Any> @PublishedApi internal constructor(
             shapeRoles = ownRoles.values.toList(),
             animations = animations,
             isGrid = isGrid,
-            badgeRole = badgeRole?.let { ownRoles[it] ?: it },
+            badgeRole = badgeRole?.let { badge ->
+                requireNotNull(ownRoles[badge]) { "Category '$name' needs its badge '${badge.name}' in shapes()" }
+            },
             filePatterns = files,
             serializer = serializer,
             properties = propertyLayout(),

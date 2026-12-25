@@ -3,7 +3,10 @@ package io.github.quillraven.kfgeditor.project
 import io.github.quillraven.kfgeditor.config.Animations
 import io.github.quillraven.kfgeditor.config.Animations.Companion.NO_DIRECTION
 import io.github.quillraven.kfgeditor.config.ParsedImage
+import io.github.quillraven.kfgeditor.config.fieldType
+import io.github.quillraven.kfgeditor.config.serialName
 import kotlinx.serialization.KSerializer
+import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -20,6 +23,8 @@ import kotlin.reflect.KProperty1
 class AnimationsBuilder<T, A : Enum<A>, D : Enum<D>, F> @PublishedApi internal constructor(
     private var types: List<A>,
     private var directions: List<D>,
+    private val typeDescriptor: SerialDescriptor,
+    private val directionDescriptor: SerialDescriptor?,
     private val frameSerializer: KSerializer<F>,
     private var parser: (path: String) -> ImageName<A, D>?,
 ) {
@@ -126,6 +131,8 @@ class AnimationsBuilder<T, A : Enum<A>, D : Enum<D>, F> @PublishedApi internal c
     ): Animations<V, F> where V : T {
         val image = requireNotNull(imageOf) { "animations of '$fieldName' needs image { }" }
         val duration = requireNotNull(durationField) { "animations of '$fieldName' needs duration()" }
+        // fails for a field that the config does not have
+        listOfNotNull(imageField, duration.name).forEach(frameSerializer.descriptor::fieldType)
         val folder = folderOf
         val parse = parser
 
@@ -133,8 +140,8 @@ class AnimationsBuilder<T, A : Enum<A>, D : Enum<D>, F> @PublishedApi internal c
             folder(obj).let { if (it.isEmpty()) image(frame) else "$it/${image(frame)}" }
 
         return Animations(
-            types = types.map { it.name },
-            directions = directions.map { it.name }.ifEmpty { listOf(NO_DIRECTION) },
+            types = types.map(typeDescriptor::serialName),
+            directions = directions.map(::nameOf).ifEmpty { listOf(NO_DIRECTION) },
             frameDescriptor = frameSerializer.descriptor,
             fieldName = fieldName,
             framesOf = framesOf,
@@ -154,11 +161,14 @@ class AnimationsBuilder<T, A : Enum<A>, D : Enum<D>, F> @PublishedApi internal c
             },
             parser = { path ->
                 parse(path)?.let { [type, frame, direction] ->
-                    ParsedImage(type.name, direction?.name ?: NO_DIRECTION, frame)
+                    ParsedImage(typeDescriptor.serialName(type), nameOf(direction), frame)
                 }
             },
         )
     }
+
+    private fun nameOf(direction: D?): String =
+        if (direction == null) NO_DIRECTION else requireNotNull(directionDescriptor).serialName(direction)
 
     /** Creates frames by setting the image and duration fields, or null if the frame class requires more. */
     private fun frameFromField(image: String, duration: String): ((String) -> F?)? {

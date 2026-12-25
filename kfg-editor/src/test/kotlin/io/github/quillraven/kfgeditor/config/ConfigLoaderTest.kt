@@ -8,8 +8,10 @@ import io.github.quillraven.kfgeditor.HeroCfg
 import io.github.quillraven.kfgeditor.boxGame
 import io.github.quillraven.kfgeditor.config.Animations.Companion.NO_DIRECTION
 import io.github.quillraven.kfgeditor.project.kfgProject
+import io.github.quillraven.kfgeditor.ui.EditorState
 import java.io.File
 import java.nio.file.Files
+import org.junit.jupiter.api.Assumptions.assumeFalse
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -146,5 +148,46 @@ class ConfigLoaderTest {
         dir.resolve("hero.cfg").writeText("{}")
 
         assertFailsWith<IllegalArgumentException> { boxGame(dir, "*.cfg", "hero.*") }
+    }
+
+    @Test
+    fun `a file without read permission is a problem and the others load`() {
+        dir.resolve("locked.cfg").apply { writeText(HERO_FILE.second) }.setReadable(false)
+        assumeFalse(dir.resolve("locked.cfg").canRead(), "the user can read every file")
+
+        val loaded = load(HERO_FILE)
+
+        assertEquals(listOf("hero"), loaded.objects.map { it.name })
+        assertTrue(loaded.problems.single().startsWith("locked.cfg"))
+        // its name is taken, although its content is unknown
+        val state = EditorState(loaded.project, loaded)
+        assertEquals("locked.cfg already exists", state.editing.createObject(state.category, "locked", "g"))
+    }
+
+    @Test
+    fun `a shape field that holds no object is a problem`() {
+        dir.resolve("hero.cfg").writeText(HERO_FILE.second)
+        val project = kfgProject("Test", dir.path, dir.path, pixelsPerUnit = 10f) {
+            val time = shape("Time", color = Color.Red) { point(ClipFrame::time) }
+            category<HeroCfg>("Heroes", "*.cfg") {
+                shapes(time)
+                animations(HeroCfg::clips) {
+                    image { it.image }
+                    duration(ClipFrame::time)
+                }
+            }
+        }
+
+        val problem = project.load().problems.single()
+
+        assertTrue("'Time'" in problem && "'time'" in problem, problem)
+    }
+
+    @Test
+    fun `an object shows its first frame if an animation before it is empty`() {
+        val loaded = load("hero.cfg" to """{ "clips": { "JUMP": [], "STAND": [{ "image": "a", "time": 1 }] } }""")
+
+        assertEquals(emptyList(), loaded.problems)
+        assertEquals("a", loaded.singleObject().sprite)
     }
 }

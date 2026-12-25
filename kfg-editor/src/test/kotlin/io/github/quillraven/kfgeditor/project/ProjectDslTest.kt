@@ -7,6 +7,7 @@ import kotlin.io.path.createTempDirectory
 import kotlin.io.path.createTempDirectory
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
@@ -153,5 +154,42 @@ class ProjectDslTest {
         assertEquals("hero", value.folder)
         assertEquals("""{"image":"idle_1","time":0.5}""", frame.toString())
         assertEquals(Extent(2f, 3f), category.derivations.single()(value, SpriteSize(2f, 3f)).size)
+    }
+
+    private fun thingProject(pixelsPerUnit: Float = 1f, build: CategoryBuilder<Thing>.() -> Unit = {}) =
+        kfgProject("Test", dir.path, dir.path, pixelsPerUnit) { category<Thing>("Things", "*.cfg", build = build) }
+
+    @Test
+    fun `a group name cannot be used twice`() {
+        assertFailsWith<IllegalArgumentException> {
+            thingProject {
+                group("Main") { +Thing::image }
+                group("Main") { +Thing::body }
+            }
+        }
+    }
+
+    @Test
+    fun `a project needs a category`() {
+        assertFailsWith<IllegalArgumentException> { kfgProject("Test", dir.path, dir.path, pixelsPerUnit = 1f) {} }
+    }
+
+    @Test
+    fun `the pixels per unit must be positive`() {
+        listOf(0f, -1f, Float.NaN).forEach { pixels ->
+            assertFailsWith<IllegalArgumentException>("$pixels") { thingProject(pixels) }
+        }
+    }
+
+    @Test
+    fun `the badge must be a shape of the category`() {
+        val body = shape("Body", Color.Red) { rect(Thing::body) }
+
+        assertFailsWith<IllegalArgumentException> { thingProject { badgeRole = body } }
+        val category = thingProject {
+            shapes(body)
+            badgeRole = body
+        }.categories.single()
+        assertEquals(body, category.badgeRole)
     }
 }
