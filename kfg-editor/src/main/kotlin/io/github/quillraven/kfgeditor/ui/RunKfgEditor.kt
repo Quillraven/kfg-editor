@@ -40,9 +40,6 @@ import java.awt.event.WindowAdapter
 import java.awt.event.WindowEvent
 import java.util.prefs.Preferences
 
-/** Where the settings are kept in the user's [Preferences]. */
-private const val SETTINGS_NODE = "io/github/quillraven/kfgeditor"
-
 /**
  * Opens the window of the editor for the [project]. Closing it ends the program; with unsaved changes, it first asks
  * whether to save or discard them. If config files or images have problems, a dialog lists them at the start, to
@@ -72,7 +69,7 @@ fun runKfgEditor(
     val state = EditorState(project, project.load())
     val sprites = Sprites(SpriteFiles(project.spriteDir))
     val windowIcon = windowIcon(icon)
-    val preferences = Preferences.userRoot().node(SETTINGS_NODE)
+    val preferences = Preferences.userRoot().node("io/github/quillraven/kfgeditor")
     // a node name must not contain a slash and has a maximum length
     val projectNode = project.title.replace('/', '_').take(Preferences.MAX_NAME_LENGTH)
     val settings = EditorSettings(global = preferences, project = preferences.node("projects").node(projectNode))

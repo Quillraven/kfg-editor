@@ -5,7 +5,7 @@
 A type-safe configuration editor for 2D pixel-art games, set up with a few lines of Kotlin.
 
 You describe your game's config classes once and get a desktop editor made for them. Edit animations, draw collision,
-hit and hurtboxes on top of your sprites, and change all other values in a property panel. 
+hit and hurtboxes on top of your sprites, and change all other values in a property panel.
 
 The editor saves JSON `.cfg`
 files that your game reads with the very same classes. The **k** stands for Kotlin, **fg** for config.
@@ -70,7 +70,7 @@ kfgProject("Slime demo", cfgDir, SPRITE_DIR, PIXELS_PER_UNIT) {
         group("Loot") { +SlimeCfg::loot }
         group("Visual") { +SlimeCfg::atlasKey }
         hide(SlimeCfg::size)
-        check { cfg, _ ->
+        check { cfg ->
             val isWrong = cfg.loot.any { it.minCount > it.maxCount }
             if (isWrong) "A loot has a larger minimum than maximum count" else null
         }
@@ -209,35 +209,38 @@ and other view settings between starts.
 
 ## The project description
 
-| Call | What it does |
-| :--- | :--- |
-| `category<T>(name, files...)` | A tab for objects of the class `T`. `files` are glob patterns in the config folder; a file holds one object or a list. |
-| `shape(name, color) { rect(...) }` | A kind of shape, also `circle`, `ellipse` and `point`. A field of the frame class is drawn per frame. |
-| `shapes(...)` | The shapes that objects of a category can have. |
-| `animations(field, sprite, seconds)` | The animations in `Map<Type, List<Frame>>` or `Map<Type, Map<Direction, List<Frame>>>`. |
-| `newFrame`, `parseImage` | Optional arguments of `animations`: add frames from images, and fill in animations by your file names. |
-| `staticSprite { }` | The image of an object without animations. |
-| `objectName { }` | The name of an object in a file that holds several. |
-| `group(name) { +T::field }`, `keys(map, ...)` | The order and grouping of properties. The rest is listed under "Other". |
-| `hide(...)` | Properties that are never shown. |
-| `options(field) { }` | The choices of a text field. |
-| `derive { value, find -> }` | Values that follow from others, updated on save. |
-| `check { value, find -> }` | A rule of your game; returns the problem or `null`. |
-| `newObject { name, sprite, sprites -> }` | How to create an object from an image. |
+| Call                                          | What it does                                                                                                                                        |
+|:----------------------------------------------|:----------------------------------------------------------------------------------------------------------------------------------------------------|
+| `category<T>(name, files...)`                 | A tab for objects of the class `T`. `files` are glob patterns in the config folder; a file holds one object or a list.                              |
+| `shape(name, color) { rect(...) }`            | A kind of shape, also `circle`, `ellipse` and `point`. A field of the frame class is drawn per frame. One shape can list fields of several classes. |
+| `shapes(...)`                                 | The shapes that objects of a category can have.                                                                                                     |
+| `animations(field, sprite, seconds)`          | The animations in `Map<Type, List<Frame>>` or `Map<Type, Map<Direction, List<Frame>>>`.                                                             |
+| `newFrame`                                    | Optional argument of `animations`: a frame for an image, to choose images and add frames.                                                           |
+| `parseImage`                                  | Optional argument of `animations`, for files not named `{type}_{frame}` or `{type}_{direction}_{frame}`.                                            |
+| `staticSprite { }`                            | The image of an object without animations.                                                                                                          |
+| `objectName { }`                              | The name of an object in a file that holds several.                                                                                                 |
+| `group(name) { +T::field }`, `keys(map, ...)` | The order and grouping of properties. The rest is listed under "Other".                                                                             |
+| `hide(...)`                                   | Properties that are never shown.                                                                                                                    |
+| `options(field) { }`                          | The choices of a text field.                                                                                                                        |
+| `derive { value, size -> }`                   | Values that follow from others, updated on save. `size` is the size of the object's image.                                                          |
+| `check { value -> }`                          | A rule of your game; returns the problem or `null`.                                                                                                 |
+| `newObject(file) { folder -> }`               | Creates an animated object for a sprite folder. `{name}` in `file` is what the user types.                                                          |
+| `newObject(file, sprites) { sprite -> }`      | Creates an object for an image that matches the pattern `sprites`, e.g. `props/*`.                                                                  |
+| `newObject { name, sprite, sprites -> }`      | For any other way to create an object from an image.                                                                                                |
 
 The demos in [`demo/src`](demo/src/main/kotlin/io/github/quillraven/kfgeditor/demo) use most of these.
 
 ## Keys
 
-| Key | Action |
-| :--- | :--- |
-| `Ctrl+S` | Save |
-| `Ctrl+Z`, `Ctrl+Y` | Undo, redo |
+| Key                          | Action                     |
+|:-----------------------------|:---------------------------|
+| `Ctrl+S`                     | Save                       |
+| `Ctrl+Z`, `Ctrl+Y`           | Undo, redo                 |
 | `Ctrl+C`, `Ctrl+V`, `Delete` | Copy, paste, delete shapes |
-| `Space` | Play or pause |
-| `Left`, `Right` | Previous or next frame |
-| `Ctrl+0` | Reset the view |
-| `F11` | Fullscreen |
+| `Space`                      | Play or pause              |
+| `Left`, `Right`              | Previous or next frame     |
+| `Ctrl+0`                     | Reset the view             |
+| `F11`                        | Fullscreen                 |
 
 ## Credits
 

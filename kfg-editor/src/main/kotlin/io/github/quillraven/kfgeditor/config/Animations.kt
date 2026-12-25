@@ -6,9 +6,6 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlin.math.roundToInt
 
-@PublishedApi
-internal const val NO_DIRECTION = ""
-
 /** The frames by animation type and then by direction. */
 typealias AnimationFrames<F> = Map<String, Map<String, List<F>>>
 
@@ -31,6 +28,12 @@ class Animations<T, F> @PublishedApi internal constructor(
     private val frameOf: ((T, String) -> JsonObject?)?,
     private val parser: ((sprite: String) -> ParsedImage?)?,
 ) {
+    @PublishedApi
+    internal companion object {
+        @PublishedApi
+        internal const val NO_DIRECTION = ""
+    }
+
     internal val canCreateFrames: Boolean
         get() = frameOf != null
 
@@ -39,6 +42,22 @@ class Animations<T, F> @PublishedApi internal constructor(
 
     /** What the file of the [sprite] is named after, or null if the game has no naming rule for it. */
     internal fun parseImage(sprite: String): ParsedImage? = parser?.invoke(sprite)
+
+    /**
+     * Whether [sprite] is the first image of the first type in its folder, by direction and then by frame number. The
+     * folder is that of [sprite], and [sprites] are all files.
+     */
+    internal fun isFirstImage(sprite: String, sprites: List<String>): Boolean {
+        fun ParsedImage.isFirstType() = type == types.firstOrNull() && direction in directions
+        if (parseImage(sprite)?.isFirstType() != true) return false
+
+        val folder = sprite.substringBeforeLast('/')
+        val first = sprites
+            .filter { it.substringBeforeLast('/') == folder }
+            .mapNotNull { file -> parseImage(file)?.takeIf { it.isFirstType() }?.let { file to it } }
+            .minWithOrNull(compareBy({ directions.indexOf(it.second.direction) }, { it.second.frame }))
+        return first?.first == sprite
+    }
 
     internal fun read(value: T, json: JsonObject, roles: List<ShapeRole>): AnimationFrames<Frame> =
         framesOf(value).mapValues { [type, directions] ->

@@ -2,7 +2,6 @@ package io.github.quillraven.kfgeditor.ui
 
 import androidx.compose.foundation.VerticalScrollbar
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -237,17 +236,6 @@ private fun ShapeRow(state: EditorState, shape: Shape, bounds: Bounds) {
         ShapeSign(role, geometry)
         Text(role.name, Modifier.weight(1f))
         if (geometry != Geometry.POINT) MutedText("${bounds.width.toPixelText()} × ${bounds.height.toPixelText()}")
-    }
-}
-
-@Composable
-private fun BoundsField(label: String, value: Float, modifier: Modifier) {
-    Column(modifier) {
-        MutedText(label)
-        Text(
-            text = value.toPixelText(),
-            modifier = Modifier.fillMaxWidth().border(1.dp, EditorTheme.colors.line, CORNERS).padding(7.dp),
-        )
     }
 }
 

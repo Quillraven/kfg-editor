@@ -1,0 +1,106 @@
+package io.github.quillraven.kfgeditor.project
+
+import androidx.compose.ui.graphics.Color
+import io.github.quillraven.kfgeditor.config.shape
+import kotlinx.serialization.Serializable
+import kotlin.io.path.createTempDirectory
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+
+@Serializable
+private enum class Move { IDLE, WALK_ATTACK }
+
+@Serializable
+private enum class Facing { DOWN, LEFT, UP_LEFT }
+
+@Serializable
+private data class Area(val x: Float, val y: Float, val width: Float, val height: Float)
+
+@Serializable
+private data class Step(val image: String, val time: Float)
+
+@Serializable
+private data class Unit1(val folder: String, val body: Area? = null, val steps: Map<Move, List<Step>> = emptyMap())
+
+@Serializable
+private data class Thing(val image: String, val body: Area? = null)
+
+class ProjectDslTest {
+    private val dir = createTempDirectory("kfg-dsl").toFile().apply { deleteOnExit() }
+
+    private val project = kfgProject("Test", dir.path, dir.path, pixelsPerUnit = 1f) {
+        val body = shape("Body", Color.Red) {
+            rect(Unit1::body)
+            rect(Thing::body)
+        }
+        category<Unit1>("Units", "unit/*.cfg") {
+            shapes(body)
+            animations(
+                Unit1::steps,
+                sprite = { unit, step -> "${unit.folder}/${step.image}" },
+                seconds = Step::time,
+                newFrame = { _, sprite -> Step(sprite.substringAfterLast('/'), 0.1f) },
+            )
+            newObject("unit/{name}.cfg") { folder -> Unit1(folder) }
+        }
+        category<Thing>("Things", "thing.cfg") {
+            shapes(body)
+            staticSprite { it.image }
+            objectName { it.image }
+            newObject("thing.cfg", sprites = "things/*") { Thing(it) }
+        }
+    }
+
+    @Suppress("UNCHECKED_CAST")
+    private val units = project.categories[0] as Category<Unit1>
+
+    @Suppress("UNCHECKED_CAST")
+    private val things = project.categories[1] as Category<Thing>
+
+    @Test
+    fun `a shape role of several config classes has the fields of its category`() {
+        project.categories.forEach { assertEquals(1, it.shapeRoles.single().fields.size) }
+    }
+
+    @Test
+    fun `images are named after their type, direction and frame by default`() {
+        assertEquals(ImageName<Move, Nothing>(Move.WALK_ATTACK, 2), defaultImageName<Move>("hero/walk_attack_2"))
+        assertEquals(
+            ImageName(Move.WALK_ATTACK, 3, Facing.UP_LEFT),
+            defaultDirectedImageName<Move, Facing>("hero/walk_attack_up_left_3"),
+        )
+        assertNull(defaultImageName<Move>("hero/idle"))
+        assertNull(defaultDirectedImageName<Move, Facing>("hero/idle_1"))
+    }
+
+    @Test
+    fun `a new frame must show the file of its object`() {
+        val animations = assertNotNull(units.animations)
+
+        assertNotNull(animations.newFrame(Unit1("hero"), "hero/idle_00"))
+        assertNull(animations.newFrame(Unit1("hero"), "villain/idle_0"))
+    }
+
+    @Test
+    fun `an animated object is offered by the first image of its folder`() {
+        val sprites = listOf("hero/idle_1", "hero/idle_2", "hero/walk_attack_0", "idle_0")
+        fun create(sprite: String) = assertNotNull(units.newObject).invoke("bob", sprite, sprites)
+
+        assertEquals("unit/bob.cfg", create("hero/idle_1")?.file)
+        assertEquals("hero", create("hero/idle_1")?.value?.folder)
+        assertNull(create("hero/idle_2"))
+        assertNull(create("hero/walk_attack_0"))
+        assertNull(create("idle_0"))
+    }
+
+    @Test
+    fun `a still object is offered by the images of its pattern`() {
+        fun create(sprite: String) = assertNotNull(things.newObject).invoke("", sprite, emptyList())
+
+        assertEquals("things/rock", create("things/rock")?.value?.image)
+        assertNull(create("things/big/rock"))
+        assertNull(create("hero/idle_1"))
+    }
+}

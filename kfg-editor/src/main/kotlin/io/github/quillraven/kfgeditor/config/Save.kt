@@ -1,6 +1,8 @@
 package io.github.quillraven.kfgeditor.config
 
 import io.github.quillraven.kfgeditor.project.Category
+import io.github.quillraven.kfgeditor.project.KfgProject
+import io.github.quillraven.kfgeditor.project.SpriteSize
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 import java.io.File
@@ -14,7 +16,7 @@ private val fileJson = Json { prettyPrint = true }
  * [IllegalArgumentException] before anything is written if a value cannot be derived.
  */
 fun LoadedProject.save() {
-    val derived = objects.groupBy { it.category }.flatMap { [category, objects] -> category.derive(objects) }
+    val derived = objects.groupBy { it.category }.flatMap { [category, objects] -> category.derive(objects, project) }
     derived.forEach { [obj, content] -> obj.content = content }
 
     objects.groupBy { it.file }.forEach { [file, inFile] ->
@@ -25,12 +27,14 @@ fun LoadedProject.save() {
     }
 }
 
-private fun <T : Any> Category<T>.derive(objects: List<EditorObject>): List<Pair<EditorObject, ObjectContent>> {
-    val byName = objects.associate { it.name to valueOf(it.content) }
+private fun <T : Any> Category<T>.derive(
+    objects: List<EditorObject>,
+    project: KfgProject,
+): List<Pair<EditorObject, ObjectContent>> {
     return objects.mapNotNull { obj ->
         val value = valueOf(obj.content)
         val derived = try {
-            derive(value, byName::get)
+            derive(value, project.spriteSize(obj.sprite))
         } catch (e: IllegalArgumentException) {
             throw IllegalArgumentException("${obj.name}: ${e.message}", e)
         }
@@ -44,8 +48,8 @@ private fun <T : Any> Category<T>.derive(objects: List<EditorObject>): List<Pair
 @Suppress("UNCHECKED_CAST")
 internal fun <T : Any> Category<T>.valueOf(content: ObjectContent): T = content.value as T
 
-internal fun <T : Any> Category<T>.derive(value: T, find: (String) -> T?): T =
-    derivations.fold(value) { current, derivation -> derivation(current, find) }
+internal fun <T : Any> Category<T>.derive(value: T, size: SpriteSize?): T =
+    derivations.fold(value) { current, derivation -> derivation(current, size) }
 
 private fun <T : Any> Category<T>.write(file: File, objects: List<EditorObject>) {
     val values = objects.map { valueOf(it.content) }

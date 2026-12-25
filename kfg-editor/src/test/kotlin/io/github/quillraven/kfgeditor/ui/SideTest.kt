@@ -1,6 +1,6 @@
 package io.github.quillraven.kfgeditor.ui
 
-import io.github.quillraven.kfgeditor.config.NO_DIRECTION
+import io.github.quillraven.kfgeditor.config.Animations.Companion.NO_DIRECTION
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull

@@ -7,10 +7,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import io.github.quillraven.kfgeditor.config.Animations.Companion.NO_DIRECTION
 import io.github.quillraven.kfgeditor.config.EditorObject
 import io.github.quillraven.kfgeditor.config.Frame
 import io.github.quillraven.kfgeditor.config.LoadedProject
-import io.github.quillraven.kfgeditor.config.NO_DIRECTION
 import io.github.quillraven.kfgeditor.config.PropertyGroup
 import io.github.quillraven.kfgeditor.config.Shape
 import io.github.quillraven.kfgeditor.config.problemsOf
@@ -60,18 +60,14 @@ internal class EditorState(val project: KfgProject, val loaded: LoadedProject) {
     /** The dialog that is open; the shortcuts do nothing meanwhile. */
     var dialog by mutableStateOf<EditorDialog?>(null)
 
-    private val objectsByName by derivedStateOf {
-        loaded.objects.groupBy { it.category }.mapValues { [_, objects] -> objects.associateBy { it.name } }
-    }
-
-    // one state per object, so that an edit only checks the objects again that depend on it
+    // one state per object, so that an edit only checks that object again
     private val checks by derivedStateOf {
         loaded.objects.associateWith { obj ->
             derivedStateOf {
                 obj.category.problemsOf(
                     content = obj.content,
-                    find = { name -> objectsByName[obj.category]?.get(name)?.content },
                     hasSprite = { spriteFiles[it] != null },
+                    size = project.spriteSize(obj.content.sprite),
                 )
             }
         }

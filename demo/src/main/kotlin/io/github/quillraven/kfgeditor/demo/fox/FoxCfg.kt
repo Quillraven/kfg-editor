@@ -43,5 +43,4 @@ data class PropCfg(
     val atlasKey: String,
     val size: SizeCfg,
     val collisionBox: RectCfg? = null,
-    val z: Int = 0,
 )

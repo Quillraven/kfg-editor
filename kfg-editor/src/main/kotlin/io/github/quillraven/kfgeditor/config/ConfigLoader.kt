@@ -10,7 +10,11 @@ import kotlinx.serialization.json.JsonObject
 import java.io.File
 import java.nio.file.FileSystems
 
-class LoadedProject internal constructor(objects: List<EditorObject>, val problems: List<String>) {
+class LoadedProject internal constructor(
+    internal val project: KfgProject,
+    objects: List<EditorObject>,
+    val problems: List<String>,
+) {
     private val all = mutableStateListOf<EditorObject>().apply { addAll(objects) }
     val objects: List<EditorObject>
         get() = all
@@ -37,7 +41,7 @@ fun KfgProject.load(): LoadedProject {
             }
         }
     }
-    return LoadedProject(objects, problems)
+    return LoadedProject(this, objects, problems)
 }
 
 fun Category<*>.files(cfgDir: File): List<File> {

@@ -22,11 +22,13 @@ class SpriteFiles(
     operator fun get(sprite: String): File? = files[normalize(sprite)]
 
     private fun normalize(sprite: String): String = when (ignoreLeadingZeros) {
-        true -> LEADING_ZEROS.replace(sprite, "_")
+        true -> withoutLeadingZeros(sprite)
         else -> sprite
     }
 
-    private companion object {
+    internal companion object {
+        fun withoutLeadingZeros(sprite: String): String = LEADING_ZEROS.replace(sprite, "_")
+
         private val LEADING_ZEROS = Regex("_0+(?=\\d+$)")
         private val NUMBER = Regex("[0-9]+")
     }

@@ -4,11 +4,11 @@ import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.IntSize
 import io.github.quillraven.kfgeditor.ClipFrame
-import io.github.quillraven.kfgeditor.HeroCfg
 import io.github.quillraven.kfgeditor.HERO_FILE
+import io.github.quillraven.kfgeditor.HeroCfg
 import io.github.quillraven.kfgeditor.boxGame
+import io.github.quillraven.kfgeditor.config.Animations.Companion.NO_DIRECTION
 import io.github.quillraven.kfgeditor.config.Bounds
-import io.github.quillraven.kfgeditor.config.NO_DIRECTION
 import io.github.quillraven.kfgeditor.config.load
 import io.github.quillraven.kfgeditor.config.shape
 import io.github.quillraven.kfgeditor.project.kfgProject

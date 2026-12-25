@@ -6,6 +6,7 @@ import io.github.quillraven.kfgeditor.ClipFrame
 import io.github.quillraven.kfgeditor.HERO_FILE
 import io.github.quillraven.kfgeditor.HeroCfg
 import io.github.quillraven.kfgeditor.boxGame
+import io.github.quillraven.kfgeditor.config.Animations.Companion.NO_DIRECTION
 import io.github.quillraven.kfgeditor.project.kfgProject
 import java.io.File
 import java.nio.file.Files
@@ -67,7 +68,9 @@ class ConfigLoaderTest {
         val shapes = project.load().singleObject().let { it.frameShapes() + it.shapes }
 
         val box = Bounds(x = 1f, y = 2f, width = 3f, height = 4f)
-        assertEquals(listOf(Geometry.CIRCLE, Geometry.RECT, Geometry.ELLIPSE, Geometry.POINT), shapes.map { it.geometry })
+        assertEquals(
+            listOf(Geometry.CIRCLE, Geometry.RECT, Geometry.ELLIPSE, Geometry.POINT),
+            shapes.map { it.geometry })
         assertEquals(listOf(Bounds(3f, 4f, 4f, 4f), box, box, Bounds(1f, 2f)), shapes.map { it.bounds })
     }
 
@@ -86,7 +89,10 @@ class ConfigLoaderTest {
 
         val shape = project.load().singleObject().frameShapes().single()
 
-        assertEquals(Bounds(x = 0f, y = 30f, width = 10f, height = 20f), project.toPixels(shape.bounds, spriteHeight = 50))
+        assertEquals(
+            Bounds(x = 0f, y = 30f, width = 10f, height = 20f),
+            project.toPixels(shape.bounds, spriteHeight = 50)
+        )
     }
 
     @Test

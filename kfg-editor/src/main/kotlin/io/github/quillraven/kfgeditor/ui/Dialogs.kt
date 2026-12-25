@@ -18,8 +18,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollbarAdapter
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.rememberTextFieldState
@@ -40,7 +40,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import io.github.quillraven.kfgeditor.config.NO_DIRECTION
+import io.github.quillraven.kfgeditor.config.Animations.Companion.NO_DIRECTION
 import io.github.quillraven.kfgeditor.project.Category
 import java.io.File
 
@@ -212,7 +212,12 @@ private fun ImageGrid(
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     SpriteThumbnail(sprite, Modifier.size(80.dp, 56.dp))
-                    Text(label(sprite), fontSize = TextSize.caption, maxLines = 1, overflow = TextOverflow.StartEllipsis)
+                    Text(
+                        label(sprite),
+                        fontSize = TextSize.caption,
+                        maxLines = 1,
+                        overflow = TextOverflow.StartEllipsis
+                    )
                 }
             }
         }

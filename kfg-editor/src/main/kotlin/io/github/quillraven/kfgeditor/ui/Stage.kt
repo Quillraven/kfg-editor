@@ -51,8 +51,6 @@ import io.github.quillraven.kfgeditor.config.Bounds
 import io.github.quillraven.kfgeditor.config.EditorObject
 import io.github.quillraven.kfgeditor.config.Geometry
 
-private val HANDLE_REACH = 6.dp
-
 /** Identifies the canvas with the sprite, which has no text, in tests. */
 internal const val STAGE_TAG = "stage"
 
@@ -113,8 +111,9 @@ internal fun Stage(state: EditorState, settings: EditorSettings, obj: EditorObje
                                 return@awaitEachGesture
                             }
 
-                            val reach = HANDLE_REACH.toPx() / scale
+                            val reach = 6.dp.toPx() / scale
                             val shapeDrag = state.selection.startDrag(x, y, reach, sprite.height)
+
                             // next to all shapes, the drag spans an area that selects the ones in it
                             fun move(position: Offset) {
                                 val delta = (position - down.position) / scale.toFloat()

@@ -11,8 +11,6 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.round
 import kotlin.math.min
 
-internal val ZOOM_RANGE = 1..64
-
 /** Where the stage draws a sprite: its top left corner [origin] and the size of a sprite pixel. */
 internal class SpritePlacement(val origin: IntOffset, val scale: Int) {
     fun toStage(x: Float, y: Float) = Offset(origin.x + x * scale, origin.y + y * scale)
@@ -78,5 +76,9 @@ internal class StageViewState {
         val maxX = ((stageSize.width + size.width * scale) / 2f - margin).coerceAtLeast(0f)
         val maxY = ((stageSize.height + size.height * scale) / 2f - margin).coerceAtLeast(0f)
         return Offset(pan.x.coerceIn(-maxX, maxX), pan.y.coerceIn(-maxY, maxY))
+    }
+
+    private companion object {
+        val ZOOM_RANGE = 1..64
     }
 }

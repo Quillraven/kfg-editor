@@ -1,8 +1,8 @@
 package io.github.quillraven.kfgeditor.project
 
 import io.github.quillraven.kfgeditor.config.Animations
+import io.github.quillraven.kfgeditor.config.Animations.Companion.NO_DIRECTION
 import io.github.quillraven.kfgeditor.config.GroupBuilder
-import io.github.quillraven.kfgeditor.config.NO_DIRECTION
 import io.github.quillraven.kfgeditor.config.ParsedImage
 import io.github.quillraven.kfgeditor.config.PropertyLayout
 import io.github.quillraven.kfgeditor.config.PropertyPath
@@ -15,7 +15,9 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.serializer
 import java.io.File
+import java.nio.file.FileSystems
 import kotlin.enums.enumEntries
+import kotlin.io.path.Path
 import kotlin.reflect.KProperty1
 
 @DslMarker
@@ -69,8 +71,8 @@ class CategoryBuilder<T : Any> @PublishedApi internal constructor(
     private var animations: Animations<T, *>? = null
     private var nameOf: ((T) -> String)? = null
     private var stillSpriteOf: ((T) -> String)? = null
-    private val derivations = mutableListOf<(T, (String) -> T?) -> T>()
-    private val checks = mutableListOf<(T, (String) -> T?) -> String?>()
+    private val derivations = mutableListOf<(T, SpriteSize?) -> T>()
+    private val checks = mutableListOf<(T) -> String?>()
     private var newObject: ((name: String, sprite: String, sprites: List<String>) -> NewObject<T>?)? = null
     private val options = mutableMapOf<String, () -> List<String>>()
 
@@ -116,10 +118,12 @@ class CategoryBuilder<T : Any> @PublishedApi internal constructor(
     /**
      * The animations of [field], by default with all values of its enums. [sprite] returns the file of a frame in the
      * sprite folder, without its extension, and [seconds] is the field with the time that a frame is shown.
-     * [newFrame] is the opposite of [sprite]: a new frame that shows the file, or null if the object cannot show it.
-     * Without it, the editor cannot choose images.
-     * [parseImage] is the naming rule of the game: it returns what the file of a sprite shows, or null. New animations
-     * and objects get the images of their animations that [newFrame] accepts, in the order of their frame numbers.
+     * [newFrame] is the opposite of [sprite]: a new frame for the file, or null if no frame can be made of it. An object
+     * is only offered the files that [sprite] returns for that frame. Without it, the editor cannot choose images.
+     * [parseImage] is the naming rule of the game: it returns what the file of a sprite shows, or null. By default a
+     * file is named `{type}_{frame}` or, with directions, `{type}_{direction}_{frame}` after the enum values. New
+     * animations and objects get the images of their animations that [newFrame] accepts, in the order of their frame
+     * numbers.
      */
     inline fun <reified A : Enum<A>, reified D : Enum<D>, reified F> animations(
         field: KProperty1<T, Map<A, Map<D, List<F>>>>,
@@ -128,7 +132,7 @@ class CategoryBuilder<T : Any> @PublishedApi internal constructor(
         types: List<A> = enumEntries<A>(),
         directions: List<D> = enumEntries<D>(),
         noinline newFrame: ((T, sprite: String) -> F?)? = null,
-        noinline parseImage: ((sprite: String) -> ImageName<A, D>?)? = null,
+        noinline parseImage: ((sprite: String) -> ImageName<A, D>?)? = { defaultDirectedImageName(it) },
     ) = addAnimations(
         Animations(
             types = types.map { it.name },
@@ -142,7 +146,11 @@ class CategoryBuilder<T : Any> @PublishedApi internal constructor(
             secondsName = seconds.name,
             seconds = seconds,
             frameOf = newFrame?.let { create ->
-                { value, path -> create(value, path)?.let { Json.encodeToJsonElement(serializer<F>(), it) as JsonObject } }
+                { value, path ->
+                    create(value, path)
+                        ?.takeIf { isSameSprite(sprite(value, it), path) }
+                        ?.let { Json.encodeToJsonElement(serializer<F>(), it) as JsonObject }
+                }
             },
             parser = parseImage?.let { parse ->
                 { sprite ->
@@ -162,7 +170,7 @@ class CategoryBuilder<T : Any> @PublishedApi internal constructor(
         seconds: KProperty1<F, Float>,
         types: List<A> = enumEntries<A>(),
         noinline newFrame: ((T, sprite: String) -> F?)? = null,
-        noinline parseImage: ((sprite: String) -> ImageName<A, *>?)? = null,
+        noinline parseImage: ((sprite: String) -> ImageName<A, *>?)? = { defaultImageName<A>(it) },
     ) = addAnimations(
         Animations(
             types = types.map { it.name },
@@ -176,7 +184,11 @@ class CategoryBuilder<T : Any> @PublishedApi internal constructor(
             secondsName = seconds.name,
             seconds = seconds,
             frameOf = newFrame?.let { create ->
-                { value, path -> create(value, path)?.let { Json.encodeToJsonElement(serializer<F>(), it) as JsonObject } }
+                { value, path ->
+                    create(value, path)
+                        ?.takeIf { isSameSprite(sprite(value, it), path) }
+                        ?.let { Json.encodeToJsonElement(serializer<F>(), it) as JsonObject }
+                }
             },
             parser = parseImage?.let { parse ->
                 { sprite -> parse(sprite)?.let { [type, frame] -> ParsedImage(type.name, NO_DIRECTION, frame) } }
@@ -186,23 +198,49 @@ class CategoryBuilder<T : Any> @PublishedApi internal constructor(
 
     /**
      * Sets the values that follow from others whenever the project is saved. [derivation] returns the object with them;
-     * `find` returns another object of this category by its name. An [IllegalArgumentException] prevents saving.
+     * `size` is the size of the sprite that stands for the object, its still image or the first frame of its first
+     * animation, or null without that image. An [IllegalArgumentException] prevents saving.
      */
-    fun derive(derivation: (value: T, find: (String) -> T?) -> T) {
+    fun derive(derivation: (value: T, size: SpriteSize?) -> T) {
         derivations += derivation
     }
 
-    /** A rule of the game: [problem] returns why the object breaks it, or null. `find` works as for [derive]. */
-    fun check(problem: (value: T, find: (String) -> T?) -> String?) {
+    /** A rule of the game: [problem] returns why the object breaks it, or null. */
+    fun check(problem: (value: T) -> String?) {
         checks += problem
     }
 
     /**
-     * Offers to create objects. [create] returns a new object that shows the [sprites] file `sprite`, or null if no
+     * Offers to create objects. [create] returns a new object that shows the file `sprite` of `sprites`, or null if no
      * object can be made of it. `name` is what the user typed for a category without [objectName].
      */
     fun newObject(create: (name: String, sprite: String, sprites: List<String>) -> NewObject<T>?) {
         newObject = create
+    }
+
+    /**
+     * Offers an object for every sprite folder with an image of the first animation type, by the first such image.
+     * [create] returns the object that shows the `folder`, which is added to [file]; `{name}` in it stands for what the
+     * user typed.
+     */
+    fun newObject(file: String, create: (folder: String) -> T) = newObject { name, sprite, sprites ->
+        val folder = sprite.substringBeforeLast('/', "")
+        if (folder.isEmpty() || animations?.isFirstImage(sprite, sprites) != true) {
+            null
+        } else {
+            NewObject(file.replace("{name}", name), create(folder))
+        }
+    }
+
+    /**
+     * Offers an object for every sprite that matches the glob pattern [sprites], e.g. all files of a folder. [create] returns the
+     * object that shows it, which is added to [file], see the other [newObject].
+     */
+    fun newObject(file: String, sprites: String, create: (sprite: String) -> T) {
+        val matcher = FileSystems.getDefault().getPathMatcher("glob:$sprites")
+        newObject { name, sprite, _ ->
+            if (matcher.matches(Path(sprite))) NewObject(file.replace("{name}", name), create(sprite)) else null
+        }
     }
 
     /** The [choices] of a text [field] or a list of texts. */
@@ -218,15 +256,18 @@ class CategoryBuilder<T : Any> @PublishedApi internal constructor(
     @PublishedApi
     internal fun build(): Category<T> {
         val owners = listOfNotNull(serializer.descriptor, animations?.frameDescriptor)
-        roles.flatMap { it.fields }.forEach { (val owner, val field = name) ->
-            require(owner in owners) { "Category '$name' has no ${owner.serialName} for its shape field '$field'" }
+        // a role can have fields of several config classes, of which a category only keeps its own
+        val ownRoles = roles.associateWith { role ->
+            val own = role.fields.filter { it.owner in owners }
+            require(own.isNotEmpty()) { "Category '$name' has no field for its shape '${role.name}'" }
+            if (own.size == role.fields.size) role else ShapeRole(role.name, role.color, own)
         }
         return Category(
             name = name,
-            shapeRoles = roles,
+            shapeRoles = ownRoles.values.toList(),
             animations = animations,
             isGrid = isGrid,
-            badgeRole = badgeRole,
+            badgeRole = badgeRole?.let { ownRoles[it] ?: it },
             filePatterns = files,
             serializer = serializer,
             properties = propertyLayout(),

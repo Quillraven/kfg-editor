@@ -150,8 +150,8 @@ internal class ObjectEditing(private val state: EditorState) {
     }
 
     /**
-     * Adds a shape of the [role] and [geometry] in [field] with [bounds] in config units, to the current frame or, if
-     * it is no frame shape, to the object.
+     * Adds a shape of the [role] and the geometry of [field] in it, with [bounds] in config units, to the current frame
+     * or, if it is no frame shape, to the object.
      */
     fun addShape(role: ShapeRole, field: ShapeField, bounds: Bounds) {
         val obj = state.selected ?: return
@@ -362,11 +362,10 @@ internal class ObjectEditing(private val state: EditorState) {
             if (frames.isNotEmpty()) json = withAnimation(json, type, frames)
         }
 
-        val byName = state.objectsOfAll(this).associate { it.name to valueOf(it.content) }
         val content = read(file, json)
         // a value that cannot be derived yet stays as it is and is listed as a problem
         val derived = try {
-            derive(valueOf(content), byName::get)
+            derive(valueOf(content), state.project.spriteSize(content.sprite))
         } catch (_: IllegalArgumentException) {
             return file to content
         }

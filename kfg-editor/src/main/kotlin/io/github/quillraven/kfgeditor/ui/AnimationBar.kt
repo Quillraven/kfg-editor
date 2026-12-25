@@ -38,7 +38,8 @@ private val MENU_WIDTH = 440.dp
 @Composable
 internal fun AnimationBar(state: EditorState, obj: EditorObject) {
     Row(
-        modifier = Modifier.fillMaxWidth().bottomLine(EditorTheme.colors.line).padding(horizontal = 12.dp, vertical = 8.dp),
+        modifier = Modifier.fillMaxWidth().bottomLine(EditorTheme.colors.line)
+            .padding(horizontal = 12.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
