@@ -36,10 +36,10 @@ Result of the review of `config/` and `project/`. Rule for every step: keep it s
 
 ## Step 3: Simplifications
 
-- [ ] `SpriteFiles`: move it to `project`, share the instance of `KfgProject`, remove `ignoreLeadingZeros`.
-- [ ] `offerObjects`: remove it, use `newObject(file, images = "**") { }` in `TestGame.kt`.
-- [ ] `AnimationsBuilder.build`: remove the type parameter `V`.
-- [ ] Share the duplicated JSON helpers: `child` and the frame lookup (`Animations.kt`, `Edits.kt`), the shape items
+- [x] `SpriteFiles`: move it to `project`, share the instance of `KfgProject`, remove `ignoreLeadingZeros`.
+- [x] `offerObjects`: remove it, use `newObject(file, images = "**") { }` in `TestGame.kt`.
+- [x] `AnimationsBuilder.build`: remove the type parameter `V`.
+- [x] Share the duplicated JSON helpers: `child` and the frame lookup (`Animations.kt`, `Edits.kt`), the shape items
   (`ShapeRole.kt`, `Edits.kt`).
 
 ## Step 4: Public API

@@ -53,9 +53,8 @@ internal class EditorState(val project: KfgProject, val loaded: LoadedProject) {
 
     internal val view = StageViewState()
 
-    private val spriteFiles by lazy { SpriteFiles(project.spriteDir) }
     val spriteNames: List<String>
-        get() = spriteFiles.names
+        get() = project.spriteFiles.names
 
     /** The dialog that is open; the shortcuts do nothing meanwhile. */
     var dialog by mutableStateOf<EditorDialog?>(null)
@@ -66,7 +65,7 @@ internal class EditorState(val project: KfgProject, val loaded: LoadedProject) {
             derivedStateOf {
                 obj.category.problemsOf(
                     content = obj.content,
-                    hasSprite = { spriteFiles[it] != null },
+                    hasSprite = { project.spriteFiles[it] != null },
                     size = project.spriteSize(obj.content.sprite),
                 )
             }

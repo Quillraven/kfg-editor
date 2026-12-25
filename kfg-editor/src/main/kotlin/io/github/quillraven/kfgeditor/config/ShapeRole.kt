@@ -5,7 +5,6 @@ import io.github.quillraven.kfgeditor.project.KfgDsl
 import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.descriptors.StructureKind
 import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.float
@@ -74,13 +73,14 @@ internal fun ShapeRole.readShapes(json: JsonObject, owner: SerialDescriptor, isF
         .filter { it.owner == owner }
         .flatMap { field ->
             val (geometry, name) = field
-            items(name, json[name]).mapIndexed { index, item ->
+            items(json, name).mapIndexed { index, item ->
                 Shape(this, geometry, toBounds(geometry, item), ShapeId(name, index, isFrameShape))
             }
         }
 
-private fun ShapeRole.items(field: String, json: JsonElement?): List<JsonObject> {
-    val items = when (json) {
+/** The shapes in the [field] of the [owner], an object or a frame. */
+internal fun ShapeRole.items(owner: JsonObject, field: String): List<JsonObject> {
+    val items = when (val json = owner[field]) {
         null, JsonNull -> emptyList()
         is JsonArray -> json
         else -> listOf(json)

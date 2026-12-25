@@ -152,7 +152,7 @@ class EditorAppTest {
             val state = EditorState(project, project.load())
             if (!isPlaying) state.togglePlaying()
             val settings = EditorSettings(global = node, project = node.node("test"))
-            val sprites = Sprites(SpriteFiles(dir))
+            val sprites = Sprites(project.spriteFiles)
             val focus = FocusRequester()
             mainClock.autoAdvance = !isPlaying
             setContent {

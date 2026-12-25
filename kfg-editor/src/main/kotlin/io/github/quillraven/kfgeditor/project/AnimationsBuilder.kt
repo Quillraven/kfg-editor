@@ -1,5 +1,6 @@
 package io.github.quillraven.kfgeditor.project
 
+import io.github.quillraven.kfgeditor.config.AnimationFrames
 import io.github.quillraven.kfgeditor.config.Animations
 import io.github.quillraven.kfgeditor.config.Animations.Companion.NO_DIRECTION
 import io.github.quillraven.kfgeditor.config.ParsedImage
@@ -125,10 +126,7 @@ class AnimationsBuilder<T, A : Enum<A>, D : Enum<D>, F> @PublishedApi internal c
     }
 
     @PublishedApi
-    internal fun <V> build(
-        fieldName: String,
-        framesOf: (V) -> Map<String, Map<String, List<F>>>,
-    ): Animations<V, F> where V : T {
+    internal fun build(fieldName: String, framesOf: (T) -> AnimationFrames<F>): Animations<T, F> {
         val image = requireNotNull(imageOf) { "animations of '$fieldName' needs image { }" }
         val duration = requireNotNull(durationField) { "animations of '$fieldName' needs duration()" }
         // fails for a field that the config does not have

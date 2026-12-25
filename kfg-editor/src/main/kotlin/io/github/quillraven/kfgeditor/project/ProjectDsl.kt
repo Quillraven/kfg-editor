@@ -232,7 +232,7 @@ class CategoryBuilder<T : Any> @PublishedApi internal constructor(
         ) { defaultDirectedImageName<A, D>(it) }
         builder.apply(build)
         addAnimations(
-            builder.build<T>(field.name) { value ->
+            builder.build(field.name) { value ->
                 field.get(value).entries.associate { [type, frames] ->
                     types.serialName(type) to frames.mapKeys { directions.serialName(it.key) }
                 }
@@ -252,7 +252,7 @@ class CategoryBuilder<T : Any> @PublishedApi internal constructor(
         ) { defaultImageName<A>(it) }
         builder.apply(build)
         addAnimations(
-            builder.build<T>(field.name) { value ->
+            builder.build(field.name) { value ->
                 field.get(value).entries.associate { [type, frames] ->
                     types.serialName(type) to mapOf(NO_DIRECTION to frames)
                 }
@@ -373,10 +373,6 @@ class CategoryBuilder<T : Any> @PublishedApi internal constructor(
      */
     fun newObject(file: String, images: String, create: (image: String) -> T?) {
         rules += { imageRule(file, images, create) }
-    }
-
-    internal fun offerObjects(rule: (name: String, sprite: String, sprites: List<String>) -> NewObject<T>?) {
-        rules += { rule }
     }
 
     private fun folderRule(file: String, create: (folder: String) -> T?): ObjectRule<T> = { name, sprite, sprites ->

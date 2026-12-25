@@ -1,6 +1,5 @@
 package io.github.quillraven.kfgeditor.project
 
-import io.github.quillraven.kfgeditor.ui.SpriteFiles
 import kotlin.enums.enumEntries
 
 /** The default naming rule of a game without directions: `{type}_{frame}`, e.g. `walk_2`. */

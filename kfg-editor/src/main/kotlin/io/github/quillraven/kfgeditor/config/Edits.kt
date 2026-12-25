@@ -6,7 +6,6 @@ import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.descriptors.elementNames
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
-import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.float
@@ -19,14 +18,10 @@ internal data class FrameList(val type: String, val direction: String)
 private fun JsonObject.with(key: String, value: JsonElement?): JsonObject =
     JsonObject(if (value == null) this - key else this + (key to value))
 
-private fun JsonObject.child(key: String): JsonObject = getValue(key) as JsonObject
+internal fun JsonObject.child(key: String): JsonObject = getValue(key) as JsonObject
 
-private fun Category<*>.frames(json: JsonObject, list: FrameList): List<JsonObject> {
-    val typeJson = json.child(requireNotNull(animations).fieldName).getValue(list.type)
-    // without directions, the type has the frames itself
-    val frames = if (list.direction == NO_DIRECTION) typeJson else (typeJson as JsonObject).getValue(list.direction)
-    return (frames as JsonArray).map { it as JsonObject }
-}
+private fun Category<*>.frames(json: JsonObject, list: FrameList): List<JsonObject> =
+    requireNotNull(animations).frameJsons(json, list)
 
 private fun Category<*>.withFrames(json: JsonObject, list: FrameList, frames: List<JsonObject>): JsonObject {
     val field = requireNotNull(animations).fieldName
@@ -60,12 +55,6 @@ private fun shapeJson(geometry: Geometry, bounds: Bounds, old: JsonObject?): Jso
     return JsonObject(old.orEmpty() + values.mapValues { JsonPrimitive(it.value) })
 }
 
-private fun shapeItems(owner: JsonObject, field: String): List<JsonElement> = when (val json = owner[field]) {
-    null, JsonNull -> emptyList()
-    is JsonArray -> json
-    else -> listOf(json)
-}
-
 /**
  * The [json] of an object with a shape of the [role] changed: it gets [bounds] in config units, or is removed for
  * null bounds. An [id] without an existing shape adds one.
@@ -81,8 +70,8 @@ internal fun <T : Any> Category<T>.withShape(
 ): JsonObject {
     val field = role.fieldOf(geometry, id.field)
     fun change(owner: JsonObject): JsonObject {
-        val items = shapeItems(owner, id.field).toMutableList()
-        val old = items.getOrNull(id.index) as JsonObject?
+        val items = role.items(owner, id.field).toMutableList()
+        val old = items.getOrNull(id.index)
         val item = bounds?.let { shapeJson(geometry, it, old) }
         when {
             item == null -> items.removeAt(id.index)

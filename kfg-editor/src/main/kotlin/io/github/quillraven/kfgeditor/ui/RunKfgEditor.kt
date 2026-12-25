@@ -67,7 +67,7 @@ fun runKfgEditor(
     icon: String? = null,
 ) {
     val state = EditorState(project, project.load())
-    val sprites = Sprites(SpriteFiles(project.spriteDir))
+    val sprites = Sprites(project.spriteFiles)
     val windowIcon = windowIcon(icon)
     val preferences = Preferences.userRoot().node("io/github/quillraven/kfgeditor")
     // a node name must not contain a slash and has a maximum length

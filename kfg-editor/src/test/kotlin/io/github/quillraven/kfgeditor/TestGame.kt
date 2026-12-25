@@ -4,7 +4,6 @@ import androidx.compose.ui.graphics.Color
 import io.github.quillraven.kfgeditor.config.shape
 import io.github.quillraven.kfgeditor.project.ImageName
 import io.github.quillraven.kfgeditor.project.KfgProject
-import io.github.quillraven.kfgeditor.project.NewObject
 import io.github.quillraven.kfgeditor.project.kfgProject
 import kotlinx.serialization.Serializable
 import java.io.File
@@ -59,11 +58,11 @@ internal fun boxGame(dir: File, vararg patterns: String): KfgProject =
                     }
                 }
                 check { hero -> if (hero.body == null) "It has no body" else null }
-                offerObjects { name, sprite, _ ->
+                newObject("{name}.cfg", images = "**") { sprite ->
                     // a numbered image leaves the animations to the editor
                     val stand = mapOf(Clip.STAND to listOf(ClipFrame(sprite, 0.1f)))
                     val clips = if ('_' in sprite) emptyMap() else stand
-                    NewObject("$name.cfg", HeroCfg(clips = clips))
+                    HeroCfg(clips = clips)
                 }
             }
         }

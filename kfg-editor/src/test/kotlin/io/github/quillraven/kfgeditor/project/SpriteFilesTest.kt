@@ -1,4 +1,4 @@
-package io.github.quillraven.kfgeditor.ui
+package io.github.quillraven.kfgeditor.project
 
 import java.nio.file.Files
 import kotlin.test.AfterTest

@@ -4,7 +4,6 @@ import io.github.quillraven.kfgeditor.config.Animations
 import io.github.quillraven.kfgeditor.config.Bounds
 import io.github.quillraven.kfgeditor.config.PropertyLayout
 import io.github.quillraven.kfgeditor.config.ShapeRole
-import io.github.quillraven.kfgeditor.ui.SpriteFiles
 import kotlinx.serialization.KSerializer
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
@@ -21,7 +20,8 @@ class KfgProject internal constructor(
     val pixelsPerUnit: Float,
     val categories: List<Category<*>>,
 ) {
-    private val spriteFiles by lazy { SpriteFiles(spriteDir) }
+    /** The images, read at the first use and shared by the whole editor. */
+    internal val spriteFiles by lazy { SpriteFiles(spriteDir) }
 
     // sizes are derived again after every edit, which must not read the image each time
     private val spriteSizes = ConcurrentHashMap<File, SpriteSize>()

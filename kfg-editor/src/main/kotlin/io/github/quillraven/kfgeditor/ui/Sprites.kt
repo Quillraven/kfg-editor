@@ -12,6 +12,7 @@ import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
+import io.github.quillraven.kfgeditor.project.SpriteFiles
 import org.jetbrains.skia.Image
 import kotlin.math.min
 import kotlin.math.roundToInt

@@ -2,7 +2,6 @@ package io.github.quillraven.kfgeditor.config
 
 import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlin.math.roundToInt
 
@@ -63,20 +62,24 @@ class Animations<T, F> @PublishedApi internal constructor(
     internal fun read(value: T, json: JsonObject, roles: List<ShapeRole>): AnimationFrames<Frame> =
         framesOf(value).mapValues { [type, directions] ->
             directions.mapValues { [direction, frames] ->
-                val frameJsons = frameJsons(json, type, direction)
+                val frameJsons = frameJsons(json, FrameList(type, direction))
                 frames.mapIndexed { index, frame ->
                     val shapes = roles.flatMap { role ->
-                        role.readShapes(frameJsons[index] as JsonObject, frameDescriptor, isFrameShape = true)
+                        role.readShapes(frameJsons[index], frameDescriptor, isFrameShape = true)
                     }
                     Frame(sprite(value, frame), (seconds(frame) * 1000f).roundToInt(), shapes)
                 }
             }
         }
 
-    private fun frameJsons(json: JsonObject, type: String, direction: String): JsonArray {
-        val typeJson = json.child(fieldName).child(type)
-        return (if (direction == NO_DIRECTION) typeJson else typeJson.child(direction)) as JsonArray
+    /** The frames of the [list] in the [json] of an object. */
+    internal fun frameJsons(json: JsonObject, list: FrameList): List<JsonObject> {
+        val types = json.child(fieldName)
+        // without directions, the type has the frames itself
+        val frames = when (list.direction) {
+            NO_DIRECTION -> types.getValue(list.type)
+            else -> types.child(list.type).getValue(list.direction)
+        }
+        return (frames as JsonArray).map { it as JsonObject }
     }
-
-    private fun JsonElement.child(key: String): JsonElement = (this as JsonObject).getValue(key)
 }
