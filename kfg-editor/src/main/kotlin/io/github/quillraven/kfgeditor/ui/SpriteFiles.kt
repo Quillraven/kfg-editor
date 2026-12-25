@@ -3,26 +3,31 @@ package io.github.quillraven.kfgeditor.ui
 import java.io.File
 
 /**
- * The .png, .jpg and .jpeg files of the sprite folder [dir] by their path in it, without the extension. Like the
- * texture packer of libGDX, it ignores leading zeros of a frame number: `candle_00.png` is `candle_0`.
+ * The .png, .jpg and .jpeg files of the sprite folder [dir] by their path in it, without the extension.
+ * When [ignoreLeadingZeros] is set then it ignores leading zeros of a frame number: `frame_00.png` is `frame_0`.
  */
-private val NUMBER = Regex("[0-9]+")
-
-class SpriteFiles(dir: File) {
+class SpriteFiles(
+    dir: File,
+    private val ignoreLeadingZeros: Boolean = true,
+) {
     private val files = dir.walkTopDown()
         .filter { it.extension.lowercase() in setOf("png", "jpg", "jpeg") }
         .associateBy { file ->
             normalize(file.relativeTo(dir).invariantSeparatorsPath.substringBeforeLast('.'))
         }
 
-    /** All sprites, sorted with numbers by their value, so that `walk_2` comes before `walk_10`. */
+    /** All sprites, sorted with numbers by their value, so that e.g. `walk_2` comes before `walk_10`. */
     val names: List<String> = files.keys.sortedBy { name -> NUMBER.replace(name) { it.value.padStart(9, '0') } }
 
     operator fun get(sprite: String): File? = files[normalize(sprite)]
 
-    private fun normalize(sprite: String): String = LEADING_ZEROS.replace(sprite, "_")
+    private fun normalize(sprite: String): String = when (ignoreLeadingZeros) {
+        true -> LEADING_ZEROS.replace(sprite, "_")
+        else -> sprite
+    }
 
     private companion object {
-        val LEADING_ZEROS = Regex("_0+(?=\\d+$)")
+        private val LEADING_ZEROS = Regex("_0+(?=\\d+$)")
+        private val NUMBER = Regex("[0-9]+")
     }
 }

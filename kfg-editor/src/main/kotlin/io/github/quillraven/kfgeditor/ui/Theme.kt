@@ -27,6 +27,7 @@ internal class EditorColors(
     val accent: Color,
     val selection: Color,
     val warning: Color,
+    val error: Color,
 )
 
 private val darkColors = EditorColors(
@@ -41,6 +42,7 @@ private val darkColors = EditorColors(
     accent = Color(0xffa5cf5a),
     selection = Color(0xff3b4a22),
     warning = Color(0xffffd166),
+    error = Color(0xffff6b6b),
 )
 
 private val lightColors = EditorColors(
@@ -55,6 +57,7 @@ private val lightColors = EditorColors(
     accent = Color(0xff5a7f1c),
     selection = Color(0xffdcebbd),
     warning = Color(0xff8a5a00),
+    error = Color(0xffb3261e),
 )
 
 private val LocalEditorColors = staticCompositionLocalOf { darkColors }

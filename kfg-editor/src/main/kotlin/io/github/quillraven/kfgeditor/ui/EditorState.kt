@@ -102,6 +102,7 @@ internal class EditorState(val project: KfgProject, val loaded: LoadedProject) {
 
     init {
         objectsOf(category).firstOrNull()?.let(::open)
+        if (problems.isNotEmpty() || objectProblems.isNotEmpty()) dialog = EditorDialog.StartupProblems
     }
 
     fun objectsOf(category: Category<*>): List<EditorObject> = matches[category].orEmpty()

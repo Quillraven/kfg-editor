@@ -40,7 +40,8 @@ private const val SETTINGS_NODE = "io/github/quillraven/kfgeditor"
 
 /**
  * Opens the window of the editor for the [project] and returns when it is closed. Closing it with unsaved changes asks
- * whether to save or discard them.
+ * whether to save or discard them. If config files or images have problems, a dialog lists them at the start, to
+ * continue or quit.
  *
  * The window, the theme and the stage background are the same for every project of the user. The pixel grid and the
  * list views are kept per project title.
@@ -91,7 +92,7 @@ fun runKfgEditor(
             onPreviewKeyEvent = { window.handleKey(it) || state.handleShortcut(it) },
         ) {
             PlaceWhenOpened(startPlacement)
-            EditorApp(state, settings, sprites)
+            EditorApp(state, settings, sprites, quit = ::exitApplication)
             if (state.isClosing) UnsavedDialog(state, settings, ::exitApplication)
         }
     }

@@ -137,7 +137,11 @@ class EditorAppTest {
     }
 
     /** Runs the [test] on the editor, as `runKfgEditor` wires it up. The animation is paused unless it [isPlaying]. */
-    private fun editorTest(isPlaying: Boolean = false, test: DesktopComposeUiTest.(EditorState) -> Unit) =
+    private fun editorTest(
+        isPlaying: Boolean = false,
+        quit: () -> Unit = {},
+        test: DesktopComposeUiTest.(EditorState) -> Unit,
+    ) =
         runDesktopComposeUiTest(width = 1400, height = 900) {
             val project = game()
             val state = EditorState(project, project.load())
@@ -148,7 +152,7 @@ class EditorAppTest {
             mainClock.autoAdvance = !isPlaying
             setContent {
                 Box(Modifier.fillMaxSize().onPreviewKeyEvent(state::handleShortcut).focusRequester(focus).focusable()) {
-                    EditorApp(state, settings, sprites)
+                    EditorApp(state, settings, sprites, quit)
                 }
             }
             runOnUiThread { focus.requestFocus() }
@@ -165,6 +169,34 @@ class EditorAppTest {
     }
 
     private fun DesktopComposeUiTest.tab(name: String) = onNode(hasText(name) and isSelectable())
+
+    @Test
+    fun `a project without problems starts without a dialog`() = editorTest { state ->
+        assertNull(state.dialog)
+    }
+
+    @Test
+    fun `problems are listed at the start and Continue opens the editor`() {
+        dir.resolve("item-00.cfg").writeText("""{ "image": "gone" }""")
+        editorTest { state ->
+            onNodeWithText("item-00.cfg, item-00: The image gone.png is missing").assertIsDisplayed()
+
+            onNodeWithText("Continue").performClick()
+
+            assertNull(state.dialog)
+        }
+    }
+
+    @Test
+    fun `Quit in the problem dialog ends the editor`() {
+        dir.resolve("item-00.cfg").writeText("""{ "image": "gone" }""")
+        var hasQuit = false
+        editorTest(quit = { hasQuit = true }) {
+            onNodeWithText("Quit").performClick()
+
+            assertTrue(hasQuit)
+        }
+    }
 
     @Test
     fun `the first object is shown with its animation, shapes and properties`() = editorTest {

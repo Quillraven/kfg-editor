@@ -10,12 +10,15 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.rememberScrollbarAdapter
 import androidx.compose.foundation.text.input.TextFieldLineLimits
@@ -39,8 +42,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.quillraven.kfgeditor.config.NO_DIRECTION
 import io.github.quillraven.kfgeditor.project.Category
+import java.io.File
 
 internal sealed interface EditorDialog {
+    /** Lists what is wrong with the project when the editor starts. */
+    data object StartupProblems : EditorDialog
+
     data object AddFrame : EditorDialog
 
     data object ChangeImage : EditorDialog
@@ -52,14 +59,39 @@ private val DIALOG_WIDTH = 560.dp
 private val GRID_HEIGHT = 320.dp
 
 @Composable
-internal fun EditorDialogs(state: EditorState) {
+internal fun EditorDialogs(state: EditorState, quit: () -> Unit) {
     val close = { state.dialog = null }
     when (val dialog = state.dialog) {
         null -> Unit
+        EditorDialog.StartupProblems -> StartupProblemsDialog(state, close, quit)
         EditorDialog.AddFrame -> ImageDialog(state, "Add a frame", close, state.editing::addFrame)
         EditorDialog.ChangeImage -> ImageDialog(state, "Change the image", close, state.editing::changeImage)
         is EditorDialog.NewObject -> NewObjectDialog(state, dialog.category, close)
     }
+}
+
+@Composable
+private fun StartupProblemsDialog(state: EditorState, close: () -> Unit, quit: () -> Unit) {
+    fun pathOf(file: File) = file.relativeTo(state.project.cfgDir).invariantSeparatorsPath
+    val problems = state.problems + state.objectProblems.map { [obj, problem] ->
+        "${pathOf(obj.file)}, ${obj.name}: $problem"
+    }
+
+    AlertDialog(
+        onDismissRequest = close,
+        title = { Text("Errors found in configuration", color = EditorTheme.colors.error) },
+        text = {
+            Column(Modifier.width(DIALOG_WIDTH), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                MutedText("Config folder: ${state.project.cfgDir.absolutePath}")
+                MutedText("Image folder: ${state.project.spriteDir.absolutePath}")
+                LazyColumn(Modifier.heightIn(max = GRID_HEIGHT), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(problems) { Text(it) }
+                }
+            }
+        },
+        confirmButton = { EditorButton(onClick = close) { Text("Continue") } },
+        dismissButton = { EditorButton(onClick = quit) { Text("Quit") } },
+    )
 }
 
 private fun fileName(sprite: String) = sprite.substringAfterLast('/')

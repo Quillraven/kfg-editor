@@ -38,7 +38,7 @@ import kotlin.time.Duration.Companion.milliseconds
 
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
-internal fun EditorApp(state: EditorState, settings: EditorSettings, sprites: Sprites) {
+internal fun EditorApp(state: EditorState, settings: EditorSettings, sprites: Sprites, quit: () -> Unit) {
     Playback(state)
     EditorTheme(settings.isDarkTheme) {
         CompositionLocalProvider(LocalSprites provides sprites) {
@@ -51,7 +51,7 @@ internal fun EditorApp(state: EditorState, settings: EditorSettings, sprites: Sp
                     .onPointerEvent(PointerEventType.Press, PointerEventPass.Initial) { focusManager.clearFocus() },
             ) {
                 Header(state, settings)
-                EditorDialogs(state)
+                EditorDialogs(state, quit)
                 val (selected) = state
                 ResizablePanes(
                     leftPane = { ObjectList(state, settings, it) },

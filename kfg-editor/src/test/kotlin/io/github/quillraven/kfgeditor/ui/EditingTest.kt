@@ -231,6 +231,8 @@ class EditingTest {
     @Test
     fun `a new object gets every animation that there are images for`() {
         listOf("stand_2", "stand_1", "jump_1").forEach { dir.resolve("$it.png").createNewFile() }
+        // the images are read when the editor starts
+        val state = boxGame(dir, "*.cfg").let { EditorState(it, it.load()) }
 
         assertTrue("stand_1" in state.editing.newObjectSprites(category()))
         assertEquals(null, state.editing.createObject(category(), "ghost", "stand_1"))
