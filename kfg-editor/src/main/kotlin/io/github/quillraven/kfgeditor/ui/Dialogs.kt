@@ -182,7 +182,7 @@ private fun NewObjectDialog(state: EditorState, category: Category<*>, close: ()
         title = { Text("New object in ${category.name}") },
         text = {
             Column(Modifier.width(DIALOG_WIDTH), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                if (category.isNamedByFile) {
+                if (category.needsName) {
                     OutlinedTextField(name, label = { Text("Name") }, lineLimits = TextFieldLineLimits.SingleLine)
                 }
                 MutedText("Choose the images to start with. Nothing is copied from existing objects.")

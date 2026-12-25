@@ -68,6 +68,7 @@ class Category<T : Any> internal constructor(
     internal val serializer: KSerializer<T>,
     internal val properties: PropertyLayout,
     internal val nameOf: ((T) -> String)?,
+    internal val nameField: String?,
     internal val stillSpriteOf: ((T) -> String)?,
     internal val derivations: List<(T, SpriteSize?) -> T>,
     internal val checks: List<(T) -> String?>,
@@ -76,6 +77,10 @@ class Category<T : Any> internal constructor(
     /** Whether the object name is the one of its file, so that a new object needs one. */
     internal val isNamedByFile: Boolean
         get() = nameOf == null
+
+    /** Whether the user types the name of a new object. */
+    internal val needsName: Boolean
+        get() = isNamedByFile || nameField != null
 }
 
 internal class NewObject<T>(val file: String, val value: T)

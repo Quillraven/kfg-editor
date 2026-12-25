@@ -33,6 +33,7 @@ import io.github.quillraven.kfgeditor.project.Category
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import java.io.File
 import java.io.IOException
 import java.nio.file.FileSystems
@@ -189,16 +190,6 @@ internal class ObjectEditing(private val state: EditorState) {
         selection.select(setOf(id))
     }
 
-    /** Whether the current animation can have a new shape in the [field]; a game that stores it itself may refuse. */
-    fun canAdd(role: ShapeRole, field: ShapeField): Boolean {
-        val obj = state.selected ?: return false
-        if (field.locate == null) return true
-
-        val id = ShapeId(field.name, 0, isFrameShape = false)
-        val bounds = Bounds(0f, 0f)
-        return obj.category.withShape(obj.content.json, role, field.geometry, id, bounds, list, state.frameIdx) != null
-    }
-
     /**
      * Gives the current frame and the object the copied shapes. They replace the ones that are stored in the same
      * fields, so that e.g. a frame never gets a second hurtbox. Shapes that cannot be here are left out.
@@ -338,8 +329,8 @@ internal class ObjectEditing(private val state: EditorState) {
     fun newObjectSprites(category: Category<*>): List<String> {
         val names = state.objectsOfAll(category).map { it.name }.toSet()
         return state.spriteNames.filter { sprite ->
-            // whether the name of a file is free shows once the user typed it
-            if (category.isNamedByFile) {
+            // whether a typed name is free shows once the user typed it
+            if (category.needsName) {
                 return@filter category.newObject?.invoke(NEW_NAME, sprite, state.spriteNames) != null
             }
 
@@ -350,7 +341,10 @@ internal class ObjectEditing(private val state: EditorState) {
 
     /** Adds an object of the [category] that shows the [sprite]; returns why it cannot, or null. */
     fun createObject(category: Category<*>, name: String, sprite: String): String? {
-        if (category.isNamedByFile && !FILE_NAME.matches(name)) return "A name needs letters, digits, - or _"
+        if (category.needsName && !FILE_NAME.matches(name)) return "A name needs letters, digits, - or _"
+        if (category.nameField != null && state.objectsOfAll(category).any { it.name == name }) {
+            return "There is already an object called $name"
+        }
 
         val created = try {
             category.tryNewObject(name, sprite)
@@ -381,6 +375,7 @@ internal class ObjectEditing(private val state: EditorState) {
         val created = newObject?.invoke(name, sprite, state.spriteNames) ?: return null
         val file = state.project.cfgDir.resolve(created.file)
         var json = Json.encodeToJsonElement(serializer, created.value) as JsonObject
+        nameField?.let { json = JsonObject(json + (it to JsonPrimitive(name))) }
         animations?.types.orEmpty().forEach { type ->
             val frames = framesFromImages(created.value, type)
             if (frames.isNotEmpty()) json = withAnimation(json, type, frames)

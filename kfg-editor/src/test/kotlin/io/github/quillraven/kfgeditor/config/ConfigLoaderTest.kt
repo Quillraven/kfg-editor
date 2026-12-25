@@ -78,68 +78,6 @@ class ConfigLoaderTest {
     }
 
     @Test
-    fun `a game can locate shapes that are stored in its own format`() {
-        dir.resolve("hero.cfg").writeText(HERO_FILE.second)
-        val project = kfgProject("Test", dir.path, dir.path, pixelsPerUnit = 10f) {
-            val image = shape("Image", color = Color.Red) {
-                rect(ClipFrame::image) { frame, _, _ -> listOf(Bounds(0f, 0f, frame.image.length.toFloat(), 2f)) }
-            }
-            category<HeroCfg>("Heroes", "*.cfg") {
-                shapes(image)
-                animations(HeroCfg::clips) {
-                    image { it.image }
-                    duration(ClipFrame::time)
-                }
-            }
-        }
-
-        val shape = project.load().singleObject().frameShapes().single()
-
-        assertEquals(
-            Bounds(x = 0f, y = 30f, width = 10f, height = 20f),
-            project.toPixels(shape.bounds, spriteHeight = 50)
-        )
-    }
-
-    @Test
-    fun `every geometry can be located on the frame and on the object`() {
-        dir.resolve("hero.cfg").writeText(HERO_FILE.second)
-        val project = kfgProject("Test", dir.path, dir.path, pixelsPerUnit = 10f) {
-            // x is the frame index and y tells apart the clips
-            fun at(animation: String, frameIdx: Int) =
-                listOf(Bounds(frameIdx.toFloat(), Clip.valueOf(animation).ordinal.toFloat()))
-
-            val frameShape = shape("Frame", color = Color.Red) {
-                rect(ClipFrame::image) { _, animation, frameIdx -> at(animation, frameIdx) }
-                ellipse(ClipFrame::image) { _, animation, frameIdx -> at(animation, frameIdx) }
-                circle(ClipFrame::image) { _, animation, frameIdx -> at(animation, frameIdx) }
-                point(ClipFrame::image) { _, animation, frameIdx -> at(animation, frameIdx) }
-            }
-            val objectShape = shape("Object", color = Color.Green) {
-                rect(HeroCfg::body) { cfg, _, _ -> listOfNotNull(cfg.body?.let { Bounds(it.width, it.height) }) }
-                ellipse(HeroCfg::body) { _, animation, frameIdx -> at(animation, frameIdx) }
-                circle(HeroCfg::body) { _, animation, frameIdx -> at(animation, frameIdx) }
-                point(HeroCfg::body) { _, animation, frameIdx -> at(animation, frameIdx) }
-            }
-            category<HeroCfg>("Heroes", "*.cfg") {
-                shapes(frameShape, objectShape)
-                animations(HeroCfg::clips) {
-                    image { it.image }
-                    duration(ClipFrame::time)
-                }
-            }
-        }
-        val obj = project.load().objects.single()
-        val shapes = obj.animations.getValue("STAND").getValue(NO_DIRECTION)[1].shapes
-        val geometries = listOf(Geometry.RECT, Geometry.ELLIPSE, Geometry.CIRCLE, Geometry.POINT)
-        val onSecondFrame = Bounds(1f, Clip.STAND.ordinal.toFloat())
-
-        assertEquals(geometries + geometries, shapes.map { it.geometry })
-        assertEquals(List(4) { onSecondFrame } + Bounds(4f, 4f) + List(3) { onSecondFrame }, shapes.map { it.bounds })
-        assertEquals(emptyList(), obj.shapes)
-    }
-
-    @Test
     fun `animations without directions have all clips of the enum`() {
         val obj = load(HERO_FILE).singleObject()
         val animations = obj.category.animations

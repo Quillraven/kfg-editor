@@ -4,7 +4,6 @@ import io.github.quillraven.kfgeditor.config.Animations.Companion.NO_DIRECTION
 import io.github.quillraven.kfgeditor.project.Category
 import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.descriptors.elementNames
-import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -69,7 +68,7 @@ private fun shapeItems(owner: JsonObject, field: String): List<JsonElement> = wh
 
 /**
  * The [json] of an object with a shape of the [role] changed: it gets [bounds] in config units, or is removed for
- * null bounds. An [id] without an existing shape adds one. Returns null if the shape cannot be edited.
+ * null bounds. An [id] without an existing shape adds one.
  */
 internal fun <T : Any> Category<T>.withShape(
     json: JsonObject,
@@ -79,10 +78,8 @@ internal fun <T : Any> Category<T>.withShape(
     bounds: Bounds?,
     list: FrameList?,
     frameIdx: Int,
-): JsonObject? {
+): JsonObject {
     val field = role.fieldOf(geometry, id.field)
-    if (field.locate != null) return withLocatedShape(json, field, id, bounds, list, frameIdx)
-
     fun change(owner: JsonObject): JsonObject {
         val items = shapeItems(owner, id.field).toMutableList()
         val old = items.getOrNull(id.index) as JsonObject?
@@ -97,30 +94,9 @@ internal fun <T : Any> Category<T>.withShape(
     return if (id.isFrameShape) withFrame(json, requireNotNull(list), frameIdx, ::change) else change(json)
 }
 
-/** Changes a shape that the game stores itself, see [ShapeRoleBuilder]. */
-private fun <T : Any> Category<T>.withLocatedShape(
-    json: JsonObject,
-    field: ShapeField,
-    id: ShapeId,
-    bounds: Bounds?,
-    list: FrameList?,
-    frameIdx: Int,
-): JsonObject? {
-    val store = field.store ?: return null
-    val animation = list?.type ?: return null
-    // a located field of the frame class would need the frame's serializer
-    if (id.isFrameShape && field.owner != serializer.descriptor) return null
-
-    val value = Json.decodeFromJsonElement(serializer, json)
-
-    @Suppress("UNCHECKED_CAST")
-    val changed = store(value, animation, frameIdx, bounds) as T? ?: return null
-    return Json.encodeToJsonElement(serializer, changed) as JsonObject
-}
-
 /**
  * The [json] with the [copies] in the fields that they come from, and the ids of the pasted ones. They replace the
- * [present] shapes of these fields. Copies that cannot be here are left out.
+ * [present] shapes of these fields.
  */
 internal fun <T : Any> Category<T>.withPastedShapes(
     json: JsonObject,
@@ -132,24 +108,19 @@ internal fun <T : Any> Category<T>.withPastedShapes(
     var result = json
     val ids = mutableSetOf<ShapeId>()
 
-    fun change(shape: Shape, id: ShapeId, bounds: Bounds?): Boolean {
-        val changed = withShape(result, shape.role, shape.geometry, id, bounds, list, frameIdx) ?: return false
-        result = changed
-        return true
+    fun change(shape: Shape, id: ShapeId, bounds: Bounds?) {
+        result = withShape(result, shape.role, shape.geometry, id, bounds, list, frameIdx)
     }
 
     copies.groupBy { it.id.field to it.id.isFrameShape }.values.forEach { sameField ->
         val (field, isFrameShape) = sameField.first().id
-        // a shape that the game stores itself is replaced by setting it
-        val isLocated = sameField.first().role.fields.any { it.name == field && it.locate != null }
-        if (!isLocated) {
-            present.filter { it.id.field == field && it.id.isFrameShape == isFrameShape }
-                .sortedByDescending { it.id.index }
-                .forEach { change(it, it.id, bounds = null) }
-        }
+        present.filter { it.id.field == field && it.id.isFrameShape == isFrameShape }
+            .sortedByDescending { it.id.index }
+            .forEach { change(it, it.id, bounds = null) }
         sameField.forEachIndexed { index, copy ->
             val id = copy.id.copy(index = index)
-            if (change(copy, id, copy.bounds)) ids += id
+            change(copy, id, copy.bounds)
+            ids += id
         }
     }
     return result to ids
@@ -165,7 +136,7 @@ internal fun Category<*>.withShapesOnAllFrames(json: JsonObject, list: FrameList
 
 private fun Category<*>.frameShapeFields(): List<ShapeField> {
     val descriptor = requireNotNull(animations).frameDescriptor
-    return shapeRoles.flatMap { it.fields }.filter { it.owner == descriptor && it.locate == null }
+    return shapeRoles.flatMap { it.fields }.filter { it.owner == descriptor }
 }
 
 internal fun Category<*>.withMovedFrame(json: JsonObject, list: FrameList, from: Int, to: Int): JsonObject {

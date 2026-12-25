@@ -24,13 +24,7 @@ enum class Geometry { RECT, CIRCLE, ELLIPSE, POINT }
 class ShapeRole internal constructor(val name: String, val color: Color, internal val fields: List<ShapeField>)
 
 @PublishedApi
-internal class ShapeField(
-    val geometry: Geometry,
-    val owner: SerialDescriptor,
-    val name: String,
-    val locate: ((owner: Any, animation: String, frameIdx: Int) -> List<Bounds>)? = null,
-    val store: ((owner: Any, animation: String, frameIdx: Int, bounds: Bounds?) -> Any?)? = null,
-) {
+internal class ShapeField(val geometry: Geometry, val owner: SerialDescriptor, val name: String) {
     val isList: Boolean
         get() = owner.getElementDescriptor(owner.getElementIndex(name)).kind == StructureKind.LIST
 }
@@ -49,17 +43,9 @@ fun shape(name: String, color: Color, build: ShapeRoleBuilder.() -> Unit): Shape
 /**
  * Builder of a [ShapeRole], see [shape].
  *
- * Each function adds a config field that stores shapes, in config units with the
- * origin at the bottom left of the sprite.
- * By default, the field holds one object or a list of objects with the properties named at the function.
- *
- * For any other format, pass `locate` and, to allow editing, `store`:
- * - `locate` returns the shapes on frame `frameIdx` of `animation`.
- * - `store` returns a copy of `owner` with the shape set to `bounds`, or removed if `bounds` is `null`. It returns
- * `null` if the frame cannot have the shape.
- *
- * `owner` is the frame for fields of the frame class, otherwise the object. Shapes of a frame class field with a custom
- * format cannot be edited.
+ * Each function adds a config field of the object or of its frame class that stores shapes, in config units with the
+ * origin at the bottom left of the sprite. The field holds one object or a list of objects with the properties named at
+ * the function.
  */
 @KfgDsl
 class ShapeRoleBuilder internal constructor() {
@@ -67,55 +53,26 @@ class ShapeRoleBuilder internal constructor() {
     internal val fields = mutableListOf<ShapeField>()
 
     /** Adds [field] as rectangles with `x`, `y` (bottom left), `width` and `height`. */
-    inline fun <reified T : Any> rect(
-        field: KProperty1<T, *>,
-        noinline store: ((owner: T, animation: String, frameIdx: Int, bounds: Bounds?) -> T?)? = null,
-        noinline locate: ((owner: T, animation: String, frameIdx: Int) -> List<Bounds>)? = null,
-    ) = add(Geometry.RECT, field, locate, store)
+    inline fun <reified T : Any> rect(field: KProperty1<T, *>) = add(Geometry.RECT, field)
 
     /** Adds [field] as ellipses with `x`, `y` (bottom left), `width` and `height`. */
-    inline fun <reified T : Any> ellipse(
-        field: KProperty1<T, *>,
-        noinline store: ((owner: T, animation: String, frameIdx: Int, bounds: Bounds?) -> T?)? = null,
-        noinline locate: ((owner: T, animation: String, frameIdx: Int) -> List<Bounds>)? = null,
-    ) = add(Geometry.ELLIPSE, field, locate, store)
+    inline fun <reified T : Any> ellipse(field: KProperty1<T, *>) = add(Geometry.ELLIPSE, field)
 
     /** Adds [field] as circles with `x`, `y` (center) and `radius`. */
-    inline fun <reified T : Any> circle(
-        field: KProperty1<T, *>,
-        noinline store: ((owner: T, animation: String, frameIdx: Int, bounds: Bounds?) -> T?)? = null,
-        noinline locate: ((owner: T, animation: String, frameIdx: Int) -> List<Bounds>)? = null,
-    ) = add(Geometry.CIRCLE, field, locate, store)
+    inline fun <reified T : Any> circle(field: KProperty1<T, *>) = add(Geometry.CIRCLE, field)
 
     /** Adds [field] as points with `x` and `y`. */
-    inline fun <reified T : Any> point(
-        field: KProperty1<T, *>,
-        noinline store: ((owner: T, animation: String, frameIdx: Int, bounds: Bounds?) -> T?)? = null,
-        noinline locate: ((owner: T, animation: String, frameIdx: Int) -> List<Bounds>)? = null,
-    ) = add(Geometry.POINT, field, locate, store)
+    inline fun <reified T : Any> point(field: KProperty1<T, *>) = add(Geometry.POINT, field)
 
     @PublishedApi
-    internal inline fun <reified T : Any> add(
-        geometry: Geometry,
-        field: KProperty1<T, *>,
-        noinline locate: ((owner: T, animation: String, frameIdx: Int) -> List<Bounds>)?,
-        noinline store: ((owner: T, animation: String, frameIdx: Int, bounds: Bounds?) -> T?)?,
-    ) {
-        val anyLocate = locate?.let {
-            { owner: Any, animation: String, frameIdx: Int -> it(owner as T, animation, frameIdx) }
-        }
-        val anyStore = store?.let {
-            { owner: Any, animation: String, frameIdx: Int, bounds: Bounds? ->
-                it(owner as T, animation, frameIdx, bounds)
-            }
-        }
-        fields += ShapeField(geometry, serializer<T>().descriptor, field.name, anyLocate, anyStore)
+    internal inline fun <reified T : Any> add(geometry: Geometry, field: KProperty1<T, *>) {
+        fields += ShapeField(geometry, serializer<T>().descriptor, field.name)
     }
 }
 
 internal fun ShapeRole.readShapes(json: JsonObject, owner: SerialDescriptor, isFrameShape: Boolean): List<Shape> =
     fields
-        .filter { it.owner == owner && it.locate == null }
+        .filter { it.owner == owner }
         .flatMap { field ->
             val (geometry, name) = field
             json[name].items().mapIndexed { index, item ->

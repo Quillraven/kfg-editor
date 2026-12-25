@@ -66,8 +66,8 @@ private fun ShapePanel(state: EditorState, obj: EditorObject) {
     }
     val frameDescriptor = obj.category.animations?.frameDescriptor
     val [frameFields, objectFields] = obj.category.shapeRoles
-        .flatMap { role -> role.fields.filter { it.locate == null || it.store != null }.map { role to it } }
-        .partition { [_, field] -> field.owner == frameDescriptor || field.locate != null }
+        .flatMap { role -> role.fields.map { role to it } }
+        .partition { [_, field] -> field.owner == frameDescriptor }
 
     Column {
         state.frame?.let { (shapes, sprite) ->
@@ -80,10 +80,7 @@ private fun ShapePanel(state: EditorState, obj: EditorObject) {
                         if (index == 0 && shapes.isEmpty()) MutedText("No shapes on this frame.")
                     }
                 }
-                val addable = remember(obj.content, state.animation) {
-                    frameFields.filter { [role, field] -> state.editing.canAdd(role, field) }
-                }
-                AddButtons(addable, add)
+                AddButtons(frameFields, add)
                 if (frameFields.isNotEmpty()) {
                     FlowRow(horizontalArrangement = BUTTON_GAPS, verticalArrangement = BUTTON_GAPS) {
                         if (state.frames.size > 1) {

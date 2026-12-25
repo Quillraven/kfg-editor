@@ -192,18 +192,26 @@ private fun EditorState.askToDelete(obj: EditorObject) {
 
 @Composable
 private fun ObjectTile(obj: EditorObject, state: EditorState) {
+    val hover = remember { MutableInteractionSource() }
+    val isHovered by hover.collectIsHoveredAsState()
+    val isSelected = state.selected == obj
     DeleteMenu(obj, state) {
-        Column(
-            modifier = Modifier
-                .clip(CORNERS)
-                .background(if (state.selected == obj) EditorTheme.colors.selection else Color.Transparent)
-                .clickable { state.open(obj) }
-                .padding(5.dp),
-            verticalArrangement = Arrangement.spacedBy(3.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            SpriteThumbnail(obj.sprite, Modifier.fillMaxWidth().height(54.dp))
-            Text(obj.displayName, fontSize = TextSize.caption, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Box(Modifier.hoverable(hover)) {
+            Column(
+                modifier = Modifier
+                    .clip(CORNERS)
+                    .background(if (isSelected) EditorTheme.colors.selection else Color.Transparent)
+                    .clickable { state.open(obj) }
+                    .padding(5.dp),
+                verticalArrangement = Arrangement.spacedBy(3.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                SpriteThumbnail(obj.sprite, Modifier.fillMaxWidth().height(54.dp))
+                Text(obj.displayName, fontSize = TextSize.caption, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            if (isSelected || isHovered) {
+                Box(Modifier.align(Alignment.TopEnd)) { DeleteButton(onClick = { state.askToDelete(obj) }) }
+            }
         }
     }
 }

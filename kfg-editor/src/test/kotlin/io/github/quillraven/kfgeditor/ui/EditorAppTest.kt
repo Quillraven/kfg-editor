@@ -448,5 +448,13 @@ class EditorAppTest {
 
         onNodeWithText("Delete slime?").assertIsDisplayed()
     }
-}
 
+    @Test
+    fun `a tile of the grid has a button to delete the open object`() = editorTest {
+        onNodeWithContentDescription("Grid view").performClick()
+
+        onNodeWithContentDescription("Delete object").performClick()
+
+        onNodeWithText("Delete slime?").assertIsDisplayed()
+    }
+}

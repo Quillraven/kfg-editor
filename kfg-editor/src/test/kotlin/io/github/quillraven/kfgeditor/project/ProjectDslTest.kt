@@ -103,6 +103,24 @@ class ProjectDslTest {
     }
 
     @Test
+    fun `the first rule that accepts an image wins, in the order of the calls`() {
+        val ordered = kfgProject("Test", dir.path, dir.path, pixelsPerUnit = 1f) {
+            category<Thing>("Things", "*.cfg") {
+                stillImage(Thing::image)
+                objectName { it.image }
+                newObject("declined.cfg", images = "**") { null }
+                newObject("fields.cfg", images = "a/*")
+                newObject("block.cfg", images = "**") { Thing(it) }
+                newObject("late.cfg", images = "b/*")
+            }
+        }
+        val rules = assertNotNull(ordered.categories.single().newObject)
+
+        assertEquals("fields.cfg", rules("", "a/x", emptyList())?.file)
+        assertEquals("block.cfg", rules("", "b/x", emptyList())?.file)
+    }
+
+    @Test
     fun `a still object is offered by the images of its pattern`() {
         fun create(sprite: String) = assertNotNull(things.newObject).invoke("", sprite, emptyList())
 

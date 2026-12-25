@@ -54,7 +54,7 @@ import java.util.prefs.Preferences
  * the user had.
  * @param size the size of the floating window at the first start, e.g. after it is no longer maximized. Later starts
  * restore what the user had.
- * @param icon the name of an image in your resources that the window shows as its icon, e.g. `my_icon.png` for
+ * @param icon the name of a custom image in your resources that the window shows as its icon, e.g. `my_icon.png` for
  * `src/main/resources/my_icon.png`. Use a square PNG of at least 128x128 pixels; it is shown as it is. With `null`, the
  * window has the icon of the editor.
  * @throws IllegalArgumentException if [icon] matches no resource or the resource is not an image

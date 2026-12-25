@@ -30,6 +30,7 @@ data class CharacterCfg(
 
 @Serializable
 data class ItemCfg(
+    val name: String,
     val atlasKey: String,
     val size: SizeCfg,
     val collisionBox: RectCfg? = null,
@@ -40,6 +41,7 @@ data class ItemCfg(
 
 @Serializable
 data class PropCfg(
+    val name: String,
     val atlasKey: String,
     val size: SizeCfg,
     val collisionBox: RectCfg? = null,

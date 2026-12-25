@@ -66,8 +66,7 @@ class Animations<T, F> @PublishedApi internal constructor(
                 val frameJsons = frameJsons(json, type, direction)
                 frames.mapIndexed { index, frame ->
                     val shapes = roles.flatMap { role ->
-                        role.readShapes(frameJsons[index] as JsonObject, frameDescriptor, isFrameShape = true) +
-                                role.locateShapes(value as Any, frame as Any, type, index)
+                        role.readShapes(frameJsons[index] as JsonObject, frameDescriptor, isFrameShape = true)
                     }
                     Frame(sprite(value, frame), (seconds(frame) * 1000f).roundToInt(), shapes)
                 }
@@ -80,14 +79,4 @@ class Animations<T, F> @PublishedApi internal constructor(
     }
 
     private fun JsonElement.child(key: String): JsonElement = (this as JsonObject).getValue(key)
-
-    private fun ShapeRole.locateShapes(config: Any, frame: Any, animation: String, frameIdx: Int): List<Shape> =
-        fields.flatMap { (geometry, owner, name, locate) ->
-            if (locate == null) return@flatMap emptyList()
-
-            val target = if (owner == frameDescriptor) frame else config
-            locate(target, animation, frameIdx).mapIndexed { index, bounds ->
-                Shape(this, geometry, bounds, ShapeId(name, index, isFrameShape = owner == frameDescriptor))
-            }
-        }
 }

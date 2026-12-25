@@ -220,7 +220,8 @@ and other view settings between starts.
 | `shapes(...)`                                 | The shapes that objects of a category can have.                                                                                                     |
 | `animations(field) { }`                       | The animations in `Map<Type, List<Frame>>` or `Map<Type, Map<Direction, List<Frame>>>`, see [Animations](#animations).                              |
 | `stillImage(field)`                           | The image of an object without animations.                                                                                                          |
-| `objectName { }`                              | The name of an object in a file that holds several.                                                                                                 |
+| `objectName(field)`                           | The field with the name of an object in a file that holds several. You type it for a new object.                                                    |
+| `objectName { }`                              | The same for a name that follows from other values, e.g. the image. It cannot be typed.                                                             |
 | `group(name) { +T::field }`, `keys(map, ...)` | The order and grouping of properties. The rest is listed under "Other".                                                                             |
 | `size(field)`                                 | The size of the object's image in config units, filled in by the editor.                                                                            |
 | `hide(...)`                                   | Properties that are never shown.                                                                                                                    |
@@ -257,12 +258,33 @@ newFrame { fileName -> ... }               // file name to frame, or null
 
 `folder { }`, `stillImage { }` and `newObject(file) { folder -> }` work the same way for special cases.
 
+### Several `newObject` rules
+
+Each `newObject` call is a rule. The user picks an image, the rules are asked in the order in which they are written, and
+the first one that can make an object from it is used. An image that no rule accepts is not offered.
+
+| Rule                                        | Accepts                                                                  |
+|---------------------------------------------|--------------------------------------------------------------------------|
+| `newObject(file)`                           | The first image of a folder, so that an animation is offered once.       |
+| `newObject(file) { folder -> }`             | The same, unless the block returns `null`.                               |
+| `newObject(file, images)`                   | An image whose path matches `images`. `*` does not cross a `/`.          |
+| `newObject(file, images) { image -> }`      | The same, unless the block returns `null`.                               |
+
+For example, props that are a single image or a folder of frames:
+
+```kotlin
+newObject("props.cfg", images = "props/*") { image -> PropCfg(atlasKey = image) }  // props/tree
+newObject("props.cfg") { folder ->                                                 // props/smoke/smoke_0
+    if (folder.startsWith("props/")) PropCfg(atlasKey = folder) else null
+}
+```
+
 There are three optional settings for `animations`: `types(...)` and `directions(...)` limit what the editor offers, and
 `parseImage { }` is for files that are not named `{type}_{frame}` or `{type}_{direction}_{frame}`.
 
 ## Deleting objects
 
-The trash button of an object in the list, or **Delete…** in its context menu, removes it after a confirmation. Saving
+The trash button of an object in the list or grid, or **Delete…** in its context menu, removes it after a confirmation. Saving
 removes it from its file; a file that held only this object is deleted. Images are kept, and `Ctrl+Z` brings the object
 back.
 

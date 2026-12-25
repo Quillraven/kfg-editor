@@ -8,7 +8,6 @@ import io.github.quillraven.kfgeditor.HERO_FILE
 import io.github.quillraven.kfgeditor.HeroCfg
 import io.github.quillraven.kfgeditor.boxGame
 import io.github.quillraven.kfgeditor.config.Animations.Companion.NO_DIRECTION
-import io.github.quillraven.kfgeditor.config.Bounds
 import io.github.quillraven.kfgeditor.config.load
 import io.github.quillraven.kfgeditor.config.shape
 import io.github.quillraven.kfgeditor.project.kfgProject
@@ -75,10 +74,12 @@ class EditorStateTest {
 
     @Test
     fun `a point is picked by a click next to it`() {
-        dir.resolve("hero.cfg").writeText(HERO_FILE.second)
+        // the body is at (1, 1)
+        val hero = HERO_FILE.second.replace(""""body": { "x": 0, "y": 0""", """"body": { "x": 1, "y": 1""")
+        dir.resolve("hero.cfg").writeText(hero)
         val project = kfgProject("Test", dir.path, dir.path, pixelsPerUnit = 10f) {
             val spot = shape("Spot", color = Color.Red) {
-                point(HeroCfg::body) { _, _, _ -> listOf(Bounds(1f, 1f)) }
+                point(HeroCfg::body)
             }
             category<HeroCfg>("Heroes", "*.cfg") {
                 shapes(spot)

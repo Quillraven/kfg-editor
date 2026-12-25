@@ -53,6 +53,12 @@ fun KfgProject.load(): LoadedProject {
             }
         }
     }
+    // a typed name is the key of its object, so the game cannot tell two of the same name apart
+    objects.filter { it.category.nameField != null }
+        .groupBy { it.category to it.name }
+        .filterValues { it.size > 1 }
+        .keys
+        .forEach { [category, name] -> problems += "${category.name}: several objects are called $name" }
     return LoadedProject(this, objects, problems)
 }
 

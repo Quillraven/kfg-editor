@@ -6,32 +6,34 @@ import io.github.quillraven.kfgeditor.demo.fox.foxProject
 import io.github.quillraven.kfgeditor.demo.slime.slimeProject
 import io.github.quillraven.kfgeditor.project.KfgProject
 import java.io.File
-import kotlin.io.path.createTempDirectory
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class DemoConfigTest {
     @Test
-    fun `slime configs load and save unchanged`() = assertStableConfigs("assets/slime/cfg", ::slimeProject)
+    fun `slime configs load and save unchanged`() = assertStableConfigs(slimeProject())
 
     @Test
-    fun `fox configs load and save unchanged`() = assertStableConfigs("assets/fox/cfg", ::foxProject)
+    fun `fox configs load and save unchanged`() = assertStableConfigs(foxProject())
 
-    /** Saving also derives values like sizes, so this fails for a committed config with outdated ones. */
-    private fun assertStableConfigs(cfgDir: String, project: (String) -> KfgProject) {
-        val copy = createTempDirectory("kfg-demo").toFile()
+    /**
+     * Saving also derives values like sizes, so this fails for a committed config with outdated ones. Saving writes such
+     * a file, which is restored afterwards.
+     */
+    private fun assertStableConfigs(project: KfgProject) {
+        val before = contents(project.cfgDir)
         try {
-            File(cfgDir).copyRecursively(copy)
-
-            val loaded = project(copy.path).load()
+            val loaded = project.load()
             loaded.save()
 
             assertEquals(emptyList(), loaded.problems)
             assertTrue(loaded.objects.isNotEmpty())
-            assertEquals(contents(File(cfgDir)), contents(copy))
+            assertEquals(before, contents(project.cfgDir))
         } finally {
-            copy.deleteRecursively()
+            val after = contents(project.cfgDir)
+            before.filter { [path, text] -> after[path] != text }
+                .forEach { [path, text] -> project.cfgDir.resolve(path).writeText(text) }
         }
     }
 
