@@ -27,14 +27,14 @@ import kotlin.reflect.KProperty1
 
 /** Marks the builders of the project DSL, so that a block cannot call functions of an outer block by accident. */
 @DslMarker
-annotation class KfgDsl
+public annotation class KfgDsl
 
 /**
  * The meaning of a sprite file name: frame number [frame] of the animation [type], facing [direction].
  *
  * [direction] is `null` for games without directions.
  */
-data class ImageName<A : Enum<A>, D : Enum<D>>(val type: A, val frame: Int, val direction: D? = null)
+public data class ImageName<A : Enum<A>, D : Enum<D>>(val type: A, val frame: Int, val direction: D? = null)
 
 /**
  * Returns a [KfgProject] that describes a game to the editor, as configured by [build].
@@ -46,7 +46,7 @@ data class ImageName<A : Enum<A>, D : Enum<D>>(val type: A, val frame: Int, val 
  * @throws IllegalArgumentException if the description is wrong, e.g. a folder does not exist, there is no category or a
  * config file matches several of them.
  */
-fun kfgProject(
+public fun kfgProject(
     title: String,
     cfgDir: String,
     spriteDir: String,
@@ -71,9 +71,9 @@ fun kfgProject(
 
 /** Builder of a [KfgProject], see [kfgProject]. */
 @KfgDsl
-class KfgProjectBuilder internal constructor() {
+public class KfgProjectBuilder internal constructor() {
     @PublishedApi
-    internal val categories = mutableListOf<Category<*>>()
+    internal val categories: MutableList<Category<*>> = mutableListOf<Category<*>>()
 
     /**
      * Adds a category, a tab of the editor, for objects of the serializable class [T].
@@ -82,7 +82,11 @@ class KfgProjectBuilder internal constructor() {
      * @param files glob patterns of the config files, relative to the config folder, e.g. `*.cfg`. A file holds one
      * object or a list of objects.
      */
-    inline fun <reified T : Any> category(name: String, vararg files: String, build: CategoryBuilder<T>.() -> Unit) {
+    public inline fun <reified T : Any> category(
+        name: String,
+        vararg files: String,
+        build: CategoryBuilder<T>.() -> Unit,
+    ) {
         categories += CategoryBuilder(name, files.toList(), serializer<T>()).apply(build).build()
     }
 }
@@ -91,7 +95,7 @@ private typealias ObjectRule<T> = (name: String, sprite: String, sprites: List<S
 
 /** Builder of a [Category] with config class [T], see [KfgProjectBuilder.category]. */
 @KfgDsl
-class CategoryBuilder<T : Any> @PublishedApi internal constructor(
+public class CategoryBuilder<T : Any> @PublishedApi internal constructor(
     private val name: String,
     private val files: List<String>,
     private val serializer: KSerializer<T>,
@@ -109,24 +113,24 @@ class CategoryBuilder<T : Any> @PublishedApi internal constructor(
     private val checks = mutableListOf<(T) -> String?>()
     // built at the end, because some need fields of the whole category
     private val rules = mutableListOf<() -> ObjectRule<T>>()
-    private val options = mutableMapOf<String, () -> List<String>>()
+    private val options = mutableMapOf<String, List<String>>()
 
     /** Whether the objects are listed as a grid of large sprites by default. `false` by default. */
-    var isGrid = false
+    public var isGrid: Boolean = false
 
     /**
      * The shape, one of [shapes], that is shown as a badge on the objects in the list that have it. `null` (default)
      * for no badge.
      */
-    var badgeRole: ShapeRole? = null
+    public var badgeRole: ShapeRole? = null
 
     /** Adds the [roles] that objects of this category can have, listed in this order. See [shape]. */
-    fun shapes(vararg roles: ShapeRole) {
+    public fun shapes(vararg roles: ShapeRole) {
         this.roles += roles
     }
 
     /** Adds a property group with the unique title [name] and the properties added in [build], in that order. */
-    fun group(name: String, build: GroupBuilder<T>.() -> Unit) {
+    public fun group(name: String, build: GroupBuilder<T>.() -> Unit) {
         require(name !in groups) { "Category '${this.name}' has several groups called '$name'" }
         groups[name] = GroupBuilder<T>(serializer.descriptor).apply(build).paths
     }
@@ -136,13 +140,22 @@ class CategoryBuilder<T : Any> @PublishedApi internal constructor(
      *
      * Animation and shape fields are never listed there and need no hiding.
      */
-    fun hide(vararg fields: KProperty1<T, *>) {
+    public fun hide(vararg fields: KProperty1<T, *>) {
         hiddenPaths += fields.flatMap { serializer.descriptor.pathsOf(it.name) }
     }
 
     /** Hides the entries of [keys] in the field [map] from the property panel. */
-    fun <K : Enum<K>> hide(map: KProperty1<T, Map<K, *>>, keys: List<K>) {
+    public fun <K : Enum<K>> hide(map: KProperty1<T, Map<K, *>>, keys: List<K>) {
         hiddenPaths += serializer.descriptor.pathsOf(map.name, keys)
+    }
+
+    /**
+     * Restricts the text [field], or list of texts, to a selection of [choices].
+     *
+     * Example: `options(ItemCfg::sound, listOf("coin", "heal"))`
+     */
+    public fun options(field: KProperty1<T, *>, choices: List<String>) {
+        options[field.name] = choices
     }
 
     /**
@@ -153,21 +166,21 @@ class CategoryBuilder<T : Any> @PublishedApi internal constructor(
      *
      * Example: `objectName(ItemCfg::name)`
      */
-    fun objectName(field: KProperty1<T, String>) {
+    public fun objectName(field: KProperty1<T, String>) {
         nameOf = field
         nameField = field.name
     }
 
     /**
-     * **Show:** the name of an object, if it follows from other values, used in the object list, header and search.
+     * The name of an object, if it follows from other values. Without any `objectName`, an object is named after
+     * its file.
      *
-     * Without any `objectName`, an object is named after its file. The user cannot type the name of a new object in a
-     * file with several objects, so images whose object name is taken are not offered. Use `objectName(field)` if names
-     * are independent of the images.
+     * The user cannot type such a name, so in a file with several objects, images whose object name is taken are not
+     * offered for a new one. Use `objectName(field)` if names are independent of the images.
      *
-     * Example: `objectName { it.atlasKey }`
+     * Example: `objectName { it.atlasKey.substringAfterLast('/') }`
      */
-    fun objectName(name: (T) -> String) {
+    public fun objectName(name: (T) -> String) {
         nameOf = name
         nameField = null
     }
@@ -177,17 +190,17 @@ class CategoryBuilder<T : Any> @PublishedApi internal constructor(
      *
      * Example: `stillImage(PropCfg::atlasKey)`
      */
-    fun stillImage(field: KProperty1<T, String>) {
+    public fun stillImage(field: KProperty1<T, String>) {
         stillSpriteOf = field
         stillImageField = field.name
     }
 
     /**
-     * **Show:** the image of an object without animations: its path in the sprite folder, without extension.
+     * The image of an object without animations, if it is not simply a field.
      *
-     * Example: `stillImage { it.atlasKey }`
+     * Example: `stillImage { "props/${it.name}" }`
      */
-    fun stillImage(path: (obj: T) -> String) {
+    public fun stillImage(path: (obj: T) -> String) {
         stillSpriteOf = path
         stillImageField = null
     }
@@ -200,28 +213,23 @@ class CategoryBuilder<T : Any> @PublishedApi internal constructor(
      *
      * Example: `size(CharacterCfg::size)`
      */
-    fun size(field: KProperty1<T, *>) {
+    public fun size(field: KProperty1<T, *>) {
         hide(field)
         sizeField = field.name
         derive { value, size -> if (size == null) value else value.with(field.name, size.toJson()) }
     }
 
     /**
-     * The animations in [field]. Each frame of class [F] is one image with a duration.
-     *
-     * Say in [build] how the editor shows a frame and how it creates one:
+     * The animations in [field]. Each frame of class [F] is one image with a duration, as described in [build]:
      * ```
      * animations(CharacterCfg::clips) {
-     *     // show
-     *     folder { it.atlasKey }            // images of this object: fox/
-     *     image { it.image }                // image of this frame: fox/run_0.png
-     *     duration(FrameCfg::duration)      // also saved when you change it
-     *     // edit
-     *     newFrame { fileName -> FrameCfg(image = fileName, duration = 0.1f) }
+     *     folder(CharacterCfg::atlasKey)  // the images of a character, e.g. fox/
+     *     image(FrameCfg::image)          // the image of a frame, e.g. fox/run_0.png
+     *     duration(FrameCfg::duration)    // in seconds
      * }
      * ```
      */
-    inline fun <reified A : Enum<A>, reified D : Enum<D>, reified F> animations(
+    public inline fun <reified A : Enum<A>, reified D : Enum<D>, reified F> animations(
         field: KProperty1<T, Map<A, Map<D, List<F>>>>,
         build: AnimationsBuilder<T, A, D, F>.() -> Unit,
     ) {
@@ -242,7 +250,7 @@ class CategoryBuilder<T : Any> @PublishedApi internal constructor(
 
     /** The animations in [field] of a game without directions, see the other [animations]. */
     @JvmName("animationsWithoutDirections")
-    inline fun <reified A : Enum<A>, reified F> animations(
+    public inline fun <reified A : Enum<A>, reified F> animations(
         field: KProperty1<T, Map<A, List<F>>>,
         build: AnimationsBuilder<T, A, Nothing, F>.() -> Unit,
     ) {
@@ -267,32 +275,31 @@ class CategoryBuilder<T : Any> @PublishedApi internal constructor(
      * first frame of the first animation, or `null` if that image is missing. Throwing [IllegalArgumentException]
      * prevents saving.
      */
-    fun derive(derivation: (value: T, size: SpriteSize?) -> T) {
+    public fun derive(derivation: (value: T, size: SpriteSize?) -> T) {
         derivations += derivation
     }
 
     /** Adds a validation rule: [problem] returns why an object is invalid, or `null` if it is valid. */
-    fun check(problem: (value: T) -> String?) {
+    public fun check(problem: (value: T) -> String?) {
         checks += problem
     }
 
     /**
-     * Adds a rule to create an animated object from a folder of images. The folder name is written into the field of
+     * Adds a rule to create an animated object from a folder of images. The folder is written into the field of
      * [AnimationsBuilder.folder]. All other fields need default values, except the ones of [size] and [objectName].
      *
-     * **Accepts** the first image of any folder: of the first animation type, by direction and then by frame number.
-     * Other images, also those directly in the sprite folder, are left to other rules.
+     * The rule accepts the first image of a folder: of the first animation type, by direction and then by frame number.
+     * Images directly in the sprite folder are left to other rules.
      *
-     * **Which rule applies:** in the "new object" dialog, the user picks an image. The rules of the category, i.e. all
-     * its `newObject` calls, are asked in the order in which they are written. The first one that can make an object from
-     * the image is used and the others are not asked. An image that no rule accepts is not offered. In a file with
-     * several objects, images are also not offered if the name of their object is taken.
+     * A category can have several rules, one per `newObject` call. For the image that the user picks, they are asked in
+     * the order in which they are written, and the first one that can make an object from it is used. An image that no
+     * rule accepts is not offered.
      *
      * Example: `newObject("character/{name}.cfg")`
      *
      * @param file the config file for the new object. `{name}` is replaced by the name that the user types.
      */
-    fun newObject(file: String) {
+    public fun newObject(file: String) {
         rules += {
             val field = checked(animations?.folderField, "folder(field)")
             folderRule(file) { folder -> objectOf(field, folder) }
@@ -300,24 +307,15 @@ class CategoryBuilder<T : Any> @PublishedApi internal constructor(
     }
 
     /**
-     * Adds a rule to create an object from a single image, which is written into the field of [stillImage]. All other
-     * fields need default values, except the ones of [size] and [objectName].
+     * Adds a rule, see `newObject(file)`, to create an object from a single image, which is written into the field of
+     * [stillImage]. All other fields need default values, except the ones of [size] and [objectName].
      *
-     * **Accepts** every image whose path matches [images]. The path is relative to the sprite folder and has no
-     * extension. `*` does not cross a `/`, so it only accepts files directly in the folder that precedes it, not in
-     * subfolders of it; use `**` for any depth.
+     * Example: `newObject("props.cfg", images = "prop_*")`
      *
-     * **Which rule applies:** in the "new object" dialog, the user picks an image. The rules of the category, i.e. all
-     * its `newObject` calls, are asked in the order in which they are written. The first one that can make an object from
-     * the image is used and the others are not asked. An image that no rule accepts is not offered. In a file with
-     * several objects, images are also not offered if the name of their object is taken.
-     *
-     * Example: `newObject("props.cfg", images = "rock_*")`
-     *
-     * @param file the config file for the new object. `{name}` is replaced by the name that the user types.
-     * @param images a glob pattern for the images to choose from.
+     * @param images a glob pattern for the path of an image in the sprite folder, without extension. `*` does not cross
+     * a `/`, but `**` does.
      */
-    fun newObject(file: String, images: String) {
+    public fun newObject(file: String, images: String) {
         rules += {
             val field = checked(stillImageField, "stillImage(field)")
             imageRule(file, images) { image -> objectOf(field, image) }
@@ -325,53 +323,22 @@ class CategoryBuilder<T : Any> @PublishedApi internal constructor(
     }
 
     /**
-     * **Edit:** adds a rule to create an animated object from a folder of images.
+     * Like `newObject(file)`, but [create] makes the object from the folder, or returns `null` to leave it to other
+     * rules. The editor then adds the animations from the images of the folder.
      *
-     * [create] is the reverse of [AnimationsBuilder.folder]: put the `folder` into the field that `folder { }` reads.
-     * The editor then adds the animations from the images of that folder.
-     *
-     * **Accepts** the first image of a folder, see `newObject(file)`, if [create] does not return `null` for the folder.
-     *
-     * **Which rule applies:** in the "new object" dialog, the user picks an image. The rules of the category, i.e. all
-     * its `newObject` calls, are asked in the order in which they are written. The first one that can make an object from
-     * the image is used and the others are not asked. An image that no rule accepts is not offered. In a file with
-     * several objects, images are also not offered if the name of their object is taken.
-     *
-     * Example with two rules, for different files:
-     * ```
-     * newObject("effect.cfg") { folder -> if (folder.startsWith("effect/")) EffectCfg(folder) else null }
-     * newObject("projectile.cfg") { folder -> if (folder.startsWith("projectile/")) EffectCfg(folder) else null }
-     * ```
-     *
-     * @param file the config file for the new object. `{name}` is replaced by the name that the user types.
+     * Example: `newObject("effect.cfg") { folder -> if (folder.startsWith("effect/")) EffectCfg(folder) else null }`
      */
-    fun newObject(file: String, create: (folder: String) -> T?) {
+    public fun newObject(file: String, create: (folder: String) -> T?) {
         rules += { folderRule(file, create) }
     }
 
     /**
-     * **Edit:** adds a rule to create an object without animations from a single image.
+     * Like `newObject(file, images)`, but [create] makes the object from the path of the image, or returns `null` to
+     * leave it to other rules.
      *
-     * [create] is the reverse of [stillImage]: put the `image` into the field that `stillImage { }` reads.
-     *
-     * **Accepts** an image whose path matches [images], see `newObject(file, images)`, if [create] does not return `null`
-     * for it.
-     *
-     * **Which rule applies:** in the "new object" dialog, the user picks an image. The rules of the category, i.e. all
-     * its `newObject` calls, are asked in the order in which they are written. The first one that can make an object from
-     * the image is used and the others are not asked. An image that no rule accepts is not offered. In a file with
-     * several objects, images are also not offered if the name of their object is taken.
-     *
-     * Example with two rules, for a single image or a folder of them:
-     * ```
-     * newObject("props.cfg", images = "prop_*") { image -> PropCfg(atlasKey = image) }
-     * newObject("props.cfg") { folder -> if (folder.startsWith("props/")) PropCfg(atlasKey = folder) else null }
-     * ```
-     *
-     * @param file the config file for the new object. `{name}` is replaced by the name that the user types.
-     * @param images a glob pattern for the images to choose from.
+     * Example: `newObject("props.cfg", images = "prop_*") { image -> PropCfg(atlasKey = image) }`
      */
-    fun newObject(file: String, images: String, create: (image: String) -> T?) {
+    public fun newObject(file: String, images: String, create: (image: String) -> T?) {
         rules += { imageRule(file, images, create) }
     }
 
@@ -411,11 +378,6 @@ class CategoryBuilder<T : Any> @PublishedApi internal constructor(
         val missing = serializer.descriptor.requiredFields() - setOfNotNull(field, sizeField, nameField)
         require(missing.isEmpty()) { "Category '$name' needs default values for $missing for newObject" }
         return field
-    }
-
-    /** Restricts the text [field], or list of texts, to a selection of [choices]. */
-    fun options(field: KProperty1<T, *>, choices: () -> List<String>) {
-        options[field.name] = choices
     }
 
     @PublishedApi
@@ -467,7 +429,7 @@ class CategoryBuilder<T : Any> @PublishedApi internal constructor(
         val shapeFields = roles.flatMap { it.fields }.filter { it.owner == descriptor }.map { it.name }
         val shownElsewhere = (shapeFields + listOfNotNull(animations?.fieldName)).toSet()
         val others = descriptor.allPaths().filter { it.field !in shownElsewhere && it.field != nameField } - listed.toSet() - hiddenPaths.toSet()
-        return PropertyLayout(descriptor, groups, others, options.mapValues { it.value() })
+        return PropertyLayout(descriptor, groups, others, options)
     }
 }
 

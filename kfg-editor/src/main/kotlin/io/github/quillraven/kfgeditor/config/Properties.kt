@@ -12,18 +12,18 @@ import kotlinx.serialization.json.JsonObject
 import kotlin.reflect.KProperty1
 
 /** The properties of an object that a category groups under a [name]; [isOther] for the ones that it does not group. */
-class PropertyGroup internal constructor(val name: String, val isOther: Boolean, val properties: List<Property>)
+internal class PropertyGroup(val name: String, val isOther: Boolean, val properties: List<Property>)
 
 /**
  * The [value] of a config field of the class [type], or of the entry [name] of a map field. If the file does not have
  * it, it is the default value and not [isSet].
  */
-class Property internal constructor(
+internal class Property(
     val name: String,
     val type: SerialDescriptor,
     val value: JsonElement?,
     val isSet: Boolean,
-    internal val path: PropertyPath,
+    val path: PropertyPath,
     val options: List<String>?,
 )
 
@@ -68,7 +68,7 @@ internal class PropertyLayout(
  * [CategoryBuilder.group][io.github.quillraven.kfgeditor.project.CategoryBuilder.group].
  */
 @KfgDsl
-class GroupBuilder<T> internal constructor(private val owner: SerialDescriptor) {
+public class GroupBuilder<T> internal constructor(private val owner: SerialDescriptor) {
     internal val paths = mutableListOf<PropertyPath>()
 
     /**
@@ -76,12 +76,12 @@ class GroupBuilder<T> internal constructor(private val owner: SerialDescriptor) 
      *
      * A map with enum keys and primitive or enum values adds one property per key.
      */
-    operator fun KProperty1<T, *>.unaryPlus() {
+    public operator fun KProperty1<T, *>.unaryPlus() {
         paths += owner.pathsOf(name)
     }
 
     /** Adds one property to the group for each of the [keys] of the field [map], in this order. */
-    fun <K : Enum<K>> keys(map: KProperty1<T, Map<K, *>>, vararg keys: K) {
+    public fun <K : Enum<K>> keys(map: KProperty1<T, Map<K, *>>, vararg keys: K) {
         paths += owner.pathsOf(map.name, keys.asList())
     }
 }

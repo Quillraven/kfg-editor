@@ -18,7 +18,7 @@ private val fileJson = Json { prettyPrint = true }
  *
  * @throws IllegalArgumentException if a value cannot be derived. Nothing is written then.
  */
-fun LoadedProject.save() {
+public fun LoadedProject.save() {
     val derived = objects.groupBy { it.category }.flatMap { [category, objects] -> category.derive(objects, project) }
     derived.forEach { [obj, content] -> obj.content = content }
 

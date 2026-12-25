@@ -8,6 +8,10 @@ plugins {
 group = "io.github.quillraven"
 version = "0.1.0"
 
+kotlin {
+    explicitApi()
+}
+
 java {
     withSourcesJar()
 }

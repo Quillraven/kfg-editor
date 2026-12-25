@@ -225,11 +225,13 @@ and other view settings between starts.
 | `group(name) { +T::field }`, `keys(map, ...)` | The order and grouping of properties. The rest is listed under "Other".                                                                             |
 | `size(field)`                                 | The size of the object's image in config units, filled in by the editor.                                                                            |
 | `hide(...)`                                   | Properties that are never shown.                                                                                                                    |
-| `options(field) { }`                          | The choices of a text field.                                                                                                                        |
+| `options(field, listOf(...))`                 | The choices of a text field or a list of texts.                                                                                                     |
 | `derive { value, size -> }`                   | Values that follow from others, updated on save. `size` is the size of the object's image.                                                          |
 | `check { value -> }`                          | A rule of your game; returns the problem or `null`.                                                                                                 |
 | `newObject(file)`                             | Creates an animated object for a folder of images. `{name}` in `file` is what the user types.                                                       |
 | `newObject(file, images)`                     | Creates an object for an image that matches the pattern `images`, e.g. `props/*`.                                                                   |
+| `isGrid = true`                               | Lists the objects as a grid of large images by default.                                                                                             |
+| `badgeRole = shape`                           | Marks the objects in the list that have this shape, one of `shapes(...)`.                                                                           |
 
 Fields that the description refers to, like `T::field`, must not have a `@SerialName`. Enum entries can have one.
 

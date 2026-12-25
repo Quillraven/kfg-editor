@@ -12,13 +12,13 @@ import java.io.IOException
 import java.nio.file.FileSystems
 
 /** The [objects] of a project and the [problems] found while reading them, see [load]. */
-class LoadedProject internal constructor(
+public class LoadedProject internal constructor(
     internal val project: KfgProject,
     objects: List<EditorObject>,
-    val problems: List<String>,
+    public val problems: List<String>,
 ) {
     private val all = mutableStateListOf<EditorObject>().apply { addAll(objects) }
-    val objects: List<EditorObject>
+    public val objects: List<EditorObject>
         get() = all
 
     private val gone = mutableStateListOf<EditorObject>()
@@ -42,7 +42,7 @@ class LoadedProject internal constructor(
  *
  * A file that cannot be read is reported in [LoadedProject.problems] instead.
  */
-fun KfgProject.load(): LoadedProject {
+public fun KfgProject.load(): LoadedProject {
     val problems = mutableListOf<String>()
     fun skip(file: File, reason: Exception): List<EditorObject> {
         problems += "${file.name}: ${reason.message}"
@@ -70,7 +70,7 @@ fun KfgProject.load(): LoadedProject {
 }
 
 /** Returns the files in [cfgDir] that match the patterns of this category, sorted by name. */
-fun Category<*>.files(cfgDir: File): List<File> {
+internal fun Category<*>.files(cfgDir: File): List<File> {
     val matchers = filePatterns.map { FileSystems.getDefault().getPathMatcher("glob:$it") }
     return cfgDir.walkTopDown()
         .filter { file -> file.isFile && matchers.any { it.matches(file.relativeTo(cfgDir).toPath()) } }

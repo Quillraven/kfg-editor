@@ -13,14 +13,19 @@ import kotlinx.serialization.serializer
 import kotlin.reflect.KProperty1
 
 /** The kinds of shapes. A [POINT] has no size. */
-enum class Geometry { RECT, CIRCLE, ELLIPSE, POINT }
+@PublishedApi
+internal enum class Geometry { RECT, CIRCLE, ELLIPSE, POINT }
 
 /**
  * A kind of shape with a meaning in the game, e.g. a hitbox, created with [shape].
  *
  * It is drawn per frame if its fields belong to the frame class, otherwise per object.
  */
-class ShapeRole internal constructor(val name: String, val color: Color, internal val fields: List<ShapeField>)
+public class ShapeRole internal constructor(
+    internal val name: String,
+    internal val color: Color,
+    internal val fields: List<ShapeField>,
+)
 
 @PublishedApi
 internal class ShapeField(val geometry: Geometry, val owner: SerialDescriptor, val name: String) {
@@ -32,7 +37,7 @@ internal class ShapeField(val geometry: Geometry, val owner: SerialDescriptor, v
  *
  * @throws IllegalArgumentException if [build] adds no field.
  */
-fun shape(name: String, color: Color, build: ShapeRoleBuilder.() -> Unit): ShapeRole {
+public fun shape(name: String, color: Color, build: ShapeRoleBuilder.() -> Unit): ShapeRole {
     val fields = ShapeRoleBuilder().apply(build).fields
     require(fields.isNotEmpty()) { "Shape '$name' needs at least one config field" }
     return ShapeRole(name, color, fields)
@@ -46,21 +51,21 @@ fun shape(name: String, color: Color, build: ShapeRoleBuilder.() -> Unit): Shape
  * the function.
  */
 @KfgDsl
-class ShapeRoleBuilder internal constructor() {
+public class ShapeRoleBuilder internal constructor() {
     @PublishedApi
-    internal val fields = mutableListOf<ShapeField>()
+    internal val fields: MutableList<ShapeField> = mutableListOf<ShapeField>()
 
     /** Adds [field] as rectangles with `x`, `y` (bottom left), `width` and `height`. */
-    inline fun <reified T : Any> rect(field: KProperty1<T, *>) = add(Geometry.RECT, field)
+    public inline fun <reified T : Any> rect(field: KProperty1<T, *>): Unit = add(Geometry.RECT, field)
 
     /** Adds [field] as ellipses with `x`, `y` (bottom left), `width` and `height`. */
-    inline fun <reified T : Any> ellipse(field: KProperty1<T, *>) = add(Geometry.ELLIPSE, field)
+    public inline fun <reified T : Any> ellipse(field: KProperty1<T, *>): Unit = add(Geometry.ELLIPSE, field)
 
     /** Adds [field] as circles with `x`, `y` (center) and `radius`. */
-    inline fun <reified T : Any> circle(field: KProperty1<T, *>) = add(Geometry.CIRCLE, field)
+    public inline fun <reified T : Any> circle(field: KProperty1<T, *>): Unit = add(Geometry.CIRCLE, field)
 
     /** Adds [field] as points with `x` and `y`. */
-    inline fun <reified T : Any> point(field: KProperty1<T, *>) = add(Geometry.POINT, field)
+    public inline fun <reified T : Any> point(field: KProperty1<T, *>): Unit = add(Geometry.POINT, field)
 
     @PublishedApi
     internal inline fun <reified T : Any> add(geometry: Geometry, field: KProperty1<T, *>) {

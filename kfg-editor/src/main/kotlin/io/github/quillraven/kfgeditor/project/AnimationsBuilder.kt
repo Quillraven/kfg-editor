@@ -21,7 +21,7 @@ import kotlin.reflect.KProperty1
  * The image of a frame is the file `{folder}/{image}.png` in the sprite folder.
  */
 @KfgDsl
-class AnimationsBuilder<T, A : Enum<A>, D : Enum<D>, F> @PublishedApi internal constructor(
+public class AnimationsBuilder<T, A : Enum<A>, D : Enum<D>, F> @PublishedApi internal constructor(
     private var types: List<A>,
     private var directions: List<D>,
     private val typeDescriptor: SerialDescriptor,
@@ -42,76 +42,75 @@ class AnimationsBuilder<T, A : Enum<A>, D : Enum<D>, F> @PublishedApi internal c
      *
      * Example: `folder(CharacterCfg::atlasKey)`
      */
-    fun folder(field: KProperty1<T, String>) {
+    public fun folder(field: KProperty1<T, String>) {
         folderOf = field
         folderField = field.name
     }
 
     /**
-     * **Show:** the folder with the images of an object, if it is not simply a field.
+     * The folder with the images of an object, if it is not simply a field.
      *
-     * Example: `folder { it.atlasKey }`
+     * Example: `folder { "character/${it.name}" }`
      */
-    fun folder(folder: (obj: T) -> String) {
+    public fun folder(folder: (obj: T) -> String) {
         folderOf = folder
         folderField = null
     }
 
     /**
-     * **Required:** the field with the image of a frame: its file name in the [folder], without extension.
+     * The field with the image of a frame: its file name in the [folder], without extension.
      *
      * The editor writes this field when you add a frame or change its image. Adding frames requires that all other
      * fields, except the duration, have default values.
      *
      * Example: `image(FrameCfg::image)`
      */
-    fun image(field: KProperty1<F, String>) {
+    public fun image(field: KProperty1<F, String>) {
         imageOf = field
         imageField = field.name
     }
 
     /**
-     * **Show (required):** the image of a frame, if it is not simply a field. Adding frames then needs [newFrame].
+     * The image of a frame, if it is not simply a field. Adding frames then needs [newFrame].
      *
      * Example: `image { "${it.name}_${it.index}" }`
      */
-    fun image(image: (frame: F) -> String) {
+    public fun image(image: (frame: F) -> String) {
         imageOf = image
         imageField = null
     }
 
     /**
-     * **Show and edit (required):** the field with the duration of a frame, in seconds.
+     * The field with the duration of a frame, in seconds.
      *
      * Example: `duration(FrameCfg::duration)`
      *
      * @param default the duration of a frame that the editor creates from [image].
      */
-    fun duration(field: KProperty1<F, Float>, default: Float = 0.1f) {
+    public fun duration(field: KProperty1<F, Float>, default: Float = 0.1f) {
         durationField = field
         defaultSeconds = default
     }
 
     /**
-     * **Edit:** creates the frame for an image. It is the reverse of [image]. Only needed if [image] does not name a
-     * field.
+     * Creates the frame for an image, the reverse of [image]. Only needed if [image] does not name a field.
      *
      * The frame is saved in the config. Return `null` if the file name does not fit. Changing the image of a frame
      * keeps its duration and every field that the new frame leaves at its default.
      *
      * Example: `newFrame { fileName -> FrameCfg(image = fileName, duration = 0.1f) }`
      */
-    fun newFrame(create: (fileName: String) -> F?) {
+    public fun newFrame(create: (fileName: String) -> F?) {
         createFrame = create
     }
 
     /** The animation types that the editor offers. By default, all of them. */
-    fun types(vararg types: A) {
+    public fun types(vararg types: A) {
         this.types = types.toList()
     }
 
     /** The directions that the editor offers. By default, all of them. */
-    fun directions(vararg directions: D) {
+    public fun directions(vararg directions: D) {
         this.directions = directions.toList()
     }
 
@@ -121,7 +120,7 @@ class AnimationsBuilder<T, A : Enum<A>, D : Enum<D>, F> @PublishedApi internal c
      *
      * [parse] receives the path in the sprite folder and returns `null` for images that are not part of an animation.
      */
-    fun parseImage(parse: (path: String) -> ImageName<A, D>?) {
+    public fun parseImage(parse: (path: String) -> ImageName<A, D>?) {
         parser = parse
     }
 

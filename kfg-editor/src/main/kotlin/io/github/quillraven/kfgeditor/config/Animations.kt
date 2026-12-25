@@ -6,7 +6,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlin.math.roundToInt
 
 /** The frames by animation type and then by direction. */
-typealias AnimationFrames<F> = Map<String, Map<String, List<F>>>
+internal typealias AnimationFrames<F> = Map<String, Map<String, List<F>>>
 
 @PublishedApi
 internal class ParsedImage @PublishedApi internal constructor(val type: String, val direction: String, val frame: Int)
@@ -15,13 +15,14 @@ internal class ParsedImage @PublishedApi internal constructor(val type: String, 
  * How the config class [T] stores its animations with frames of the class [F]. [types] and [directions] are the ones
  * that the editor offers; [directions] is only [NO_DIRECTION] if the animations have none.
  */
-class Animations<T, F> @PublishedApi internal constructor(
+@PublishedApi
+internal class Animations<T, F>(
     val types: List<String>,
     val directions: List<String>,
-    internal val frameDescriptor: SerialDescriptor,
-    internal val fieldName: String,
-    internal val secondsName: String,
-    internal val folderField: String?,
+    val frameDescriptor: SerialDescriptor,
+    val fieldName: String,
+    val secondsName: String,
+    val folderField: String?,
     private val framesOf: (T) -> AnimationFrames<F>,
     private val sprite: (T, F) -> String,
     private val seconds: (F) -> Float,
@@ -34,20 +35,20 @@ class Animations<T, F> @PublishedApi internal constructor(
         internal const val NO_DIRECTION = ""
     }
 
-    internal val canCreateFrames: Boolean
+    val canCreateFrames: Boolean
         get() = frameOf != null
 
     /** The json of a frame of [value] without shapes that shows the [sprite], or null if it cannot show it. */
-    internal fun newFrame(value: T, sprite: String): JsonObject? = frameOf?.invoke(value, sprite)
+    fun newFrame(value: T, sprite: String): JsonObject? = frameOf?.invoke(value, sprite)
 
     /** What the file of the [sprite] is named after, or null if the game has no naming rule for it. */
-    internal fun parseImage(sprite: String): ParsedImage? = parser?.invoke(sprite)
+    fun parseImage(sprite: String): ParsedImage? = parser?.invoke(sprite)
 
     /**
      * Whether [sprite] is the first image of the first type in its folder, by direction and then by frame number. The
      * folder is that of [sprite], and [sprites] are all files.
      */
-    internal fun isFirstImage(sprite: String, sprites: List<String>): Boolean {
+    fun isFirstImage(sprite: String, sprites: List<String>): Boolean {
         fun ParsedImage.isFirstType() = type == types.firstOrNull() && direction in directions
         if (parseImage(sprite)?.isFirstType() != true) return false
 
@@ -59,7 +60,7 @@ class Animations<T, F> @PublishedApi internal constructor(
         return first?.first == sprite
     }
 
-    internal fun read(value: T, json: JsonObject, roles: List<ShapeRole>): AnimationFrames<Frame> =
+    fun read(value: T, json: JsonObject, roles: List<ShapeRole>): AnimationFrames<Frame> =
         framesOf(value).mapValues { [type, directions] ->
             directions.mapValues { [direction, frames] ->
                 val frameJsons = frameJsons(json, FrameList(type, direction))
@@ -73,7 +74,7 @@ class Animations<T, F> @PublishedApi internal constructor(
         }
 
     /** The frames of the [list] in the [json] of an object. */
-    internal fun frameJsons(json: JsonObject, list: FrameList): List<JsonObject> {
+    fun frameJsons(json: JsonObject, list: FrameList): List<JsonObject> {
         val types = json.child(fieldName)
         // without directions, the type has the frames itself
         val frames = when (list.direction) {

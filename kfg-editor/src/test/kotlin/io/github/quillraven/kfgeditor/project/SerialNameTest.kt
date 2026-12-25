@@ -132,7 +132,7 @@ class SerialNameTest {
         rejects("dots") { shape("Dot", Color.Red) { point(RenamedPic::dots) } }
         rejectsInCategory("text") { objectName(Renamed::text) }
         rejectsInCategory("text") { stillImage(Renamed::text) }
-        rejectsInCategory("text") { options(Renamed::text) { listOf("a") } }
+        rejectsInCategory("text") { options(Renamed::text, listOf("a")) }
         rejectsInCategory("acts") {
             animations(Renamed::acts) {
                 image(Pic::image)

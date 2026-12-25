@@ -82,6 +82,21 @@ class PropertiesTest {
     }
 
     @Test
+    fun `a text field with options offers only these`() {
+        dir.resolve("monster.cfg").writeText(json)
+        val project = kfgProject("Test", dir.path, dir.path, pixelsPerUnit = 1f) {
+            category<MonsterCfg>("Monsters", "*.cfg") {
+                stillImage(MonsterCfg::image)
+                options(MonsterCfg::title, listOf("King", "Queen"))
+            }
+        }
+
+        val properties = project.load().objects.single().propertyGroups.flatMap { it.properties }
+        assertEquals(listOf("King", "Queen"), properties.single { it.name == "title" }.options)
+        assertEquals(null, properties.single { it.name == "image" }.options)
+    }
+
+    @Test
     fun `a property cannot be in two groups`() {
         assertFailsWith<IllegalArgumentException> {
             groupsOf(json) {

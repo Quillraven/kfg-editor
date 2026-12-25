@@ -9,9 +9,9 @@ import kotlinx.serialization.json.JsonObject
 import java.io.File
 
 /** An object of a [category], e.g. a character, read from its config [file]; an edit replaces its [content]. */
-class EditorObject internal constructor(
-    val category: Category<*>,
-    val file: File,
+public class EditorObject internal constructor(
+    internal val category: Category<*>,
+    public val file: File,
     internal val isInList: Boolean,
     content: ObjectContent,
     isNew: Boolean = false,
@@ -19,17 +19,17 @@ class EditorObject internal constructor(
     internal var content by mutableStateOf(content)
     private var savedJson by mutableStateOf(content.json.takeUnless { isNew })
 
-    val name: String
+    public val name: String
         get() = content.name
-    val sprite: String
+    internal val sprite: String
         get() = content.sprite
-    val animations: AnimationFrames<Frame>
+    internal val animations: AnimationFrames<Frame>
         get() = content.animations
 
     /** The shapes of the whole object; the ones of a single frame are in [Frame.shapes]. */
-    val shapes: List<Shape>
+    internal val shapes: List<Shape>
         get() = content.shapes
-    val propertyGroups: List<PropertyGroup>
+    internal val propertyGroups: List<PropertyGroup>
         get() = content.propertyGroups
 
     internal val isChanged: Boolean
@@ -65,7 +65,7 @@ internal class ObjectContent(
 }
 
 /** A frame that shows [sprite], a file of the sprite folder without its extension, for [millis]. */
-class Frame internal constructor(val sprite: String, val millis: Int, val shapes: List<Shape>)
+internal class Frame(val sprite: String, val millis: Int, val shapes: List<Shape>)
 
 /**
  * Where the config stores a shape: the item [index] of the [field] of the object or, for a [isFrameShape], of its
@@ -74,11 +74,11 @@ class Frame internal constructor(val sprite: String, val millis: Int, val shapes
 internal data class ShapeId(val field: String, val index: Int, val isFrameShape: Boolean)
 
 /** A shape of a [role] with its [bounds] in config units. */
-class Shape internal constructor(
+internal class Shape(
     val role: ShapeRole,
     val geometry: Geometry,
     val bounds: Bounds,
-    internal val id: ShapeId,
+    val id: ShapeId,
 )
 
 /**
@@ -86,7 +86,7 @@ class Shape internal constructor(
  * whose origin is the top left corner, see [KfgProject.toPixels]. [x] and [y] are the corner that is closest to the
  * origin on each axis, also of a circle. A point has no size.
  */
-data class Bounds(val x: Float, val y: Float, val width: Float = 0f, val height: Float = 0f) {
+internal data class Bounds(val x: Float, val y: Float, val width: Float = 0f, val height: Float = 0f) {
     val area: Float
         get() = width * height
 

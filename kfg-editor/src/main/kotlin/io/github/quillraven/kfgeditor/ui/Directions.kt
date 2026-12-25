@@ -1,7 +1,7 @@
 package io.github.quillraven.kfgeditor.ui
 
 /** A side that an object can face, as a step on the grid of a direction picker: [column] and [row] from 0 to 2. */
-enum class Side(internal val column: Int, internal val row: Int, private vararg val names: String) {
+internal enum class Side(val column: Int, val row: Int, private vararg val names: String) {
     NORTH(1, 0, "N", "UP"),
     NORTH_EAST(2, 0, "NE", "UP_RIGHT", "RIGHT_UP"),
     EAST(2, 1, "E", "RIGHT"),

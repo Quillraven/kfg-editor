@@ -60,7 +60,7 @@ import java.util.prefs.Preferences
  * @throws IllegalArgumentException if [icon] matches no resource or the resource is not an image
  */
 @OptIn(ExperimentalComposeUiApi::class) // the v2 window API, as the one of v1 shrinks the window on Linux
-fun runKfgEditor(
+public fun runKfgEditor(
     project: KfgProject,
     placement: WindowPlacement = WindowPlacement.Maximized,
     size: DpSize = DpSize(1920.dp, 1080.dp),

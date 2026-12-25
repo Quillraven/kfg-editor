@@ -13,12 +13,12 @@ import javax.imageio.ImageIO
  * What the editor knows about a game, see [kfgProject]. The config files of the [categories] are in [cfgDir], the
  * .png files of the sprites in [spriteDir].
  */
-class KfgProject internal constructor(
-    val title: String,
-    val cfgDir: File,
-    val spriteDir: File,
-    val pixelsPerUnit: Float,
-    val categories: List<Category<*>>,
+public class KfgProject internal constructor(
+    public val title: String,
+    public val cfgDir: File,
+    public val spriteDir: File,
+    public val pixelsPerUnit: Float,
+    internal val categories: List<Category<*>>,
 ) {
     /** The images, read at the first use and shared by the whole editor. */
     internal val spriteFiles by lazy { SpriteFiles(spriteDir) }
@@ -55,31 +55,32 @@ class KfgProject internal constructor(
 }
 
 /** The size of a sprite in config units. */
-data class SpriteSize(val width: Float, val height: Float)
+public data class SpriteSize(val width: Float, val height: Float)
 
 /** Objects of one kind, e.g. props, that share the config class [T], their shapes and their animation types. */
-class Category<T : Any> internal constructor(
+@PublishedApi
+internal class Category<T : Any>(
     val name: String,
     val shapeRoles: List<ShapeRole>,
     val animations: Animations<T, *>?,
     val isGrid: Boolean,
     val badgeRole: ShapeRole?,
-    internal val filePatterns: List<String>,
-    internal val serializer: KSerializer<T>,
-    internal val properties: PropertyLayout,
-    internal val nameOf: ((T) -> String)?,
-    internal val nameField: String?,
-    internal val stillSpriteOf: ((T) -> String)?,
-    internal val derivations: List<(T, SpriteSize?) -> T>,
-    internal val checks: List<(T) -> String?>,
-    internal val newObject: ((name: String, sprite: String, sprites: List<String>) -> NewObject<T>?)?,
+    val filePatterns: List<String>,
+    val serializer: KSerializer<T>,
+    val properties: PropertyLayout,
+    val nameOf: ((T) -> String)?,
+    val nameField: String?,
+    val stillSpriteOf: ((T) -> String)?,
+    val derivations: List<(T, SpriteSize?) -> T>,
+    val checks: List<(T) -> String?>,
+    val newObject: ((name: String, sprite: String, sprites: List<String>) -> NewObject<T>?)?,
 ) {
     /** Whether the object name is the one of its file, so that a new object needs one. */
-    internal val isNamedByFile: Boolean
+    val isNamedByFile: Boolean
         get() = nameOf == null
 
     /** Whether the user types the name of a new object. */
-    internal val needsName: Boolean
+    val needsName: Boolean
         get() = isNamedByFile || nameField != null
 }
 
