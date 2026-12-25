@@ -17,7 +17,7 @@ private const val SPRITE_DIR = "assets/slime/sprite"
 private const val PIXELS_PER_UNIT = 32f
 private const val FRAME_SECONDS = 0.1f
 
-fun main(): Unit = runKfgEditor(slimeProject(), icon = "slime_icon.png")
+fun main(): Unit = runKfgEditor(project = slimeProject(), icon = "slime_icon.png")
 
 fun slimeProject(cfgDir: String = "assets/slime/cfg"): KfgProject {
     val sprites = SpriteFiles(File(SPRITE_DIR))

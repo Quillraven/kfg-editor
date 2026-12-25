@@ -17,7 +17,7 @@ private const val SPRITE_DIR = "assets/fox/sprite"
 private const val PIXELS_PER_UNIT = 16f
 private const val FRAME_SECONDS = 1f / 12f
 
-fun main(): Unit = runKfgEditor(foxProject(), icon = "fox_icon.png")
+fun main(): Unit = runKfgEditor(project = foxProject(), icon = "fox_icon.png")
 
 fun foxProject(cfgDir: String = "assets/fox/cfg"): KfgProject {
     val sprites = SpriteFiles(File(SPRITE_DIR))

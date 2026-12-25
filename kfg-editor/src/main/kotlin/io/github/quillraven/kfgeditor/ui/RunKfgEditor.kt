@@ -39,16 +39,22 @@ import java.util.prefs.Preferences
 private const val SETTINGS_NODE = "io/github/quillraven/kfgeditor"
 
 /**
- * Opens the window of the editor for the [project] and returns when it is closed. At the first start, the window has
- * this [placement]; [size] is the one of a floating window, e.g. after it is no longer maximized. Later starts restore
- * what the user had.
+ * Opens the window of the editor for the [project] and returns when it is closed. Closing it with unsaved changes asks
+ * whether to save or discard them.
  *
  * The window, the theme and the stage background are the same for every project of the user. The pixel grid and the
  * list views are kept per project title.
  *
- * [icon] is the name of an image in your resources that the window shows as its icon, e.g. `my_icon.png` for
- * `src/main/resources/my_icon.png`. Use a square PNG of at least 128x128 pixels; it is shown as it is. Without it, the
- * window has the icon of the editor. A name that matches no resource is an error.
+ * @param project the description of your game, see [io.github.quillraven.kfgeditor.project.kfgProject]. Its title is
+ * part of the title of the window.
+ * @param placement how the window is shown at the first start, e.g. maximized or floating. Later starts restore what
+ * the user had.
+ * @param size the size of the floating window at the first start, e.g. after it is no longer maximized. Later starts
+ * restore what the user had.
+ * @param icon the name of an image in your resources that the window shows as its icon, e.g. `my_icon.png` for
+ * `src/main/resources/my_icon.png`. Use a square PNG of at least 128x128 pixels; it is shown as it is. With `null`, the
+ * window has the icon of the editor.
+ * @throws IllegalArgumentException if [icon] matches no resource or the resource is not an image
  */
 @OptIn(ExperimentalComposeUiApi::class) // the v2 window API, as the one of v1 shrinks the window on Linux
 fun runKfgEditor(
