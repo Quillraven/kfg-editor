@@ -7,7 +7,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.input.key.Key
@@ -31,6 +35,7 @@ import androidx.compose.ui.window.v2.rememberWindowState
 import io.github.quillraven.kfgeditor.config.load
 import io.github.quillraven.kfgeditor.project.KfgProject
 import kotlinx.coroutines.flow.filterNotNull
+import java.awt.Frame
 import java.awt.event.WindowAdapter
 import java.awt.event.WindowEvent
 import java.util.prefs.Preferences
@@ -39,7 +44,7 @@ import java.util.prefs.Preferences
 private const val SETTINGS_NODE = "io/github/quillraven/kfgeditor"
 
 /**
- * Opens the window of the editor for the [project] and returns when it is closed. Closing it with unsaved changes asks
+ * Opens the window of the editor for the [project]. Closing it ends the program; with unsaved changes, it first asks
  * whether to save or discard them. If config files or images have problems, a dialog lists them at the start, to
  * continue or quit.
  *
@@ -84,18 +89,34 @@ fun runKfgEditor(
                 .filterNotNull()
                 .collect { [placement, size] -> settings.saveWindow(placement, size) }
         }
+        var frame by remember { mutableStateOf<Frame?>(null) }
+        val exit = { frame?.minimizeAndThen(::exitApplication) ?: exitApplication() }
         Window(
-            onCloseRequest = { if (state.editing.hasChanges) state.isClosing = true else exitApplication() },
+            onCloseRequest = { if (state.editing.hasChanges) state.isClosing = true else exit() },
             state = window,
             title = "${project.title}: kfg-editor",
             icon = windowIcon,
             onPreviewKeyEvent = { window.handleKey(it) || state.handleShortcut(it) },
         ) {
+            SideEffect { frame = this@Window.window }
             PlaceWhenOpened(startPlacement)
-            EditorApp(state, settings, sprites, quit = ::exitApplication)
-            if (state.isClosing) UnsavedDialog(state, settings, ::exitApplication)
+            EditorApp(state, settings, sprites, quit = exit)
+            if (state.isClosing) UnsavedDialog(state, settings, exit)
         }
     }
+}
+
+/**
+ * Minimizes the window before it runs [action]. On Linux, a maximized window that is closed while it is visible
+ * shrinks to its floating size for a moment.
+ */
+private fun Frame.minimizeAndThen(action: () -> Unit) {
+    if (extendedState and Frame.MAXIMIZED_BOTH == 0) return action()
+
+    addWindowListener(object : WindowAdapter() {
+        override fun windowIconified(e: WindowEvent) = action()
+    })
+    extendedState = extendedState or Frame.ICONIFIED
 }
 
 /**
