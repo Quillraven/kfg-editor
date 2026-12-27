@@ -129,7 +129,7 @@ class PropertiesTest {
         assertEquals(false, properties.any { it.name == "secret" })
         val derived = obj.category.derivedJson(obj.content, size = null)
         assertEquals("\"Worth 200\"", derived?.get("title").toString())
-        assertEquals(listOf("checked"), obj.category.problemsOf(obj.content, hasSprite = { true }, size = null))
+        assertEquals(listOf("checked"), obj.category.problemsOf(obj.content, hasSprite = { true }, canRead = { true }, size = null))
         assertEquals(false, obj.isChanged)
 
         loaded.save()
@@ -151,7 +151,7 @@ class PropertiesTest {
         )
         val obj = project.load().objects.single()
 
-        val problems = obj.category.problemsOf(obj.content, hasSprite = { false }, size = null)
+        val problems = obj.category.problemsOf(obj.content, hasSprite = { false }, canRead = { false }, size = null)
         assertEquals(listOf("'lives' is required", "2 images are missing, e.g. a.png"), problems)
     }
 
@@ -162,7 +162,7 @@ class PropertiesTest {
         }.objects.single()
 
         assertEquals(null, obj.category.derivedJson(obj.content, size = null))
-        assertEquals(listOf("no secret"), obj.category.problemsOf(obj.content, hasSprite = { true }, size = null))
+        assertEquals(listOf("no secret"), obj.category.problemsOf(obj.content, hasSprite = { true }, canRead = { true }, size = null))
     }
 
     @Test

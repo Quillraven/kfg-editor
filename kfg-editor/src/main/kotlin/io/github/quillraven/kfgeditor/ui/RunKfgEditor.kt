@@ -175,7 +175,7 @@ private fun UnsavedDialog(state: EditorState, settings: EditorSettings, exit: ()
 }
 
 internal fun EditorState.handleShortcut(event: KeyEvent): Boolean {
-    if (event.type != KeyEventType.KeyDown || dialog != null) return false
+    if (event.type != KeyEventType.KeyDown || dialog != null || isClosing) return false
 
     if (event.isCtrlPressed && event.key == Key.S) {
         editing.save()

@@ -199,7 +199,8 @@ private val SerialDescriptor.textInput: TextInput
 private fun SerialDescriptor.parse(text: String): JsonPrimitive? = when (kind) {
     PrimitiveKind.STRING -> JsonPrimitive(text)
     PrimitiveKind.INT, PrimitiveKind.LONG -> text.toLongOrNull()?.let(::JsonPrimitive)
-    PrimitiveKind.FLOAT, PrimitiveKind.DOUBLE -> text.toFloatOrNull()?.takeIf { it.isFinite() }?.let(::JsonPrimitive)
+    PrimitiveKind.FLOAT -> text.toFloatOrNull()?.takeIf { it.isFinite() }?.let(::JsonPrimitive)
+    PrimitiveKind.DOUBLE -> text.toDoubleOrNull()?.takeIf { it.isFinite() }?.let(::JsonPrimitive)
     else -> null
 }
 
@@ -252,18 +253,7 @@ private fun ListProperty(state: EditorState, property: Property) {
             EditorButton(onClick = { update(items.filterIndexed { i, _ -> i != index }) }) { Text("Remove") }
         }
     }
-    EditorButton(onClick = { update(items + itemType.newItem(property.options)) }) { Text("Add to ${name.toLabel()}") }
-}
-
-private fun SerialDescriptor.newItem(options: List<String>?): JsonElement = when (kind) {
-    SerialKind.ENUM -> JsonPrimitive(getElementName(0))
-    PrimitiveKind.STRING -> JsonPrimitive(options?.firstOrNull().orEmpty())
-    PrimitiveKind.BOOLEAN -> JsonPrimitive(false)
-    StructureKind.CLASS -> JsonObject(
-        elementNames.withIndex().associate { [index, field] -> field to getElementDescriptor(index).newItem(null) },
-    )
-
-    else -> JsonPrimitive(1)
+    EditorButton(onClick = { state.editing.addItem(property) }) { Text("Add to ${name.toLabel()}") }
 }
 
 internal fun JsonElement?.toText(type: SerialDescriptor): String = when (this) {

@@ -207,6 +207,29 @@ class EditorAppTest {
     }
 
     @Test
+    fun `broken images are listed at the start and do not stop the editor`() {
+        val image = dir.resolve("slime.png").readBytes()
+        dir.resolve("empty.png").writeBytes(ByteArray(0))
+        dir.resolve("header.png").writeBytes(image.copyOf(20))
+        dir.resolve("half.png").writeBytes(image.copyOf(image.size / 2))
+        val images = listOf("empty", "header", "half")
+        images.forEachIndexed { index, name ->
+            dir.resolve("item-0$index.cfg").writeText("""{ "image": "$name" }""")
+        }
+        editorTest { state ->
+            images.forEachIndexed { index, name ->
+                onNodeWithText("item-0$index.cfg, item-0$index: The image $name.png is unreadable").assertIsDisplayed()
+            }
+            onNodeWithText("Continue").performClick()
+
+            images.forEachIndexed { index, name ->
+                state.open(state.loaded.objects.first { it.name == "item-0$index" })
+                onNodeWithText("The sprite $name.png is unreadable").assertIsDisplayed()
+            }
+        }
+    }
+
+    @Test
     fun `Quit in the problem dialog ends the editor`() {
         dir.resolve("item-00.cfg").writeText("""{ "image": "gone" }""")
         var hasQuit = false
@@ -378,6 +401,18 @@ class EditorAppTest {
             assertEquals(1, quits)
             assertTrue(state.isClosing)
         }
+    }
+
+    @Test
+    fun `no shortcut works while the editor asks about unsaved changes`() = editorTest { state ->
+        state.selection.select(state.shapes.single())
+        state.isClosing = true
+
+        press(Key.Delete)
+        press(Key.DirectionRight)
+
+        assertEquals(1, state.shapes.size)
+        assertEquals(0, state.frameIdx)
     }
 
     @Test

@@ -6,23 +6,29 @@ import io.github.quillraven.kfgeditor.project.SpriteSize
 internal fun <T : Any> Category<T>.problemsOf(
     content: ObjectContent,
     hasSprite: (String) -> Boolean,
+    canRead: (String) -> Boolean,
     size: SpriteSize?,
 ): List<String> {
     val frames = content.animations.values.flatMap { it.values }.flatten()
-    val sprites = (frames.map { it.sprite } + content.sprite).distinct().filterNot(hasSprite)
-    val missing = when (sprites.size) {
-        0 -> emptyList()
-        1 -> listOf("The image ${sprites.single()}.png is missing")
-        else -> listOf("${sprites.size} images are missing, e.g. ${sprites.first()}.png")
-    }
+    val [present, absent] = (frames.map { it.sprite } + content.sprite).distinct().partition(hasSprite)
+    val images = listOfNotNull(
+        imageProblem(absent, "missing"),
+        imageProblem(present.filterNot(canRead), "unreadable"),
+    )
     // the other rules would judge placeholders
-    if (content.missing.isNotEmpty()) return content.missing.map { "'$it' is required" } + missing
+    if (content.missing.isNotEmpty()) return content.missing.map { "'$it' is required" } + images
 
     val value = valueOf(content)
     val derived = try {
         derive(value, size)
     } catch (e: IllegalArgumentException) {
-        return missing + listOfNotNull(e.message) + checks.mapNotNull { it(value) }
+        return images + listOfNotNull(e.message) + checks.mapNotNull { it(value) }
     }
-    return missing + checks.mapNotNull { it(derived) }
+    return images + checks.mapNotNull { it(derived) }
+}
+
+private fun imageProblem(sprites: List<String>, problem: String): String? = when (sprites.size) {
+    0 -> null
+    1 -> "The image ${sprites.single()}.png is $problem"
+    else -> "${sprites.size} images are $problem, e.g. ${sprites.first()}.png"
 }

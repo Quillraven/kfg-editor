@@ -17,8 +17,7 @@ import kotlin.reflect.KProperty1
  * Describes the frames of an animation, see [CategoryBuilder.animations].
  *
  * The editor needs [image] and [duration]. If [image] names a field, e.g. `image(FrameCfg::image)`, it can also add
- * frames. Otherwise, it needs [newFrame] for that.
- * The image of a frame is the file `{image}.png` in the
+ * frames. Otherwise, it needs [newFrame] for that. The image of a frame is the file `{image}.png` in the
  * [CategoryBuilder.imagePath] of its object.
  */
 @KfgDsl

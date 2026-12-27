@@ -68,7 +68,8 @@ internal fun Stage(state: EditorState, settings: EditorSettings, obj: EditorObje
 
     Box(modifier.background(EditorTheme.colors.stage).clipToBounds().onSizeChanged { view.resize(it, margin) }) {
         if (sprite == null || spriteSize == null) {
-            Text("The sprite $name.png is missing", Modifier.align(Alignment.Center), colors.warning)
+            val problem = if (state.project.spriteFiles[name] == null) "missing" else "unreadable"
+            Text("The sprite $name.png is $problem", Modifier.align(Alignment.Center), colors.warning)
         } else {
             val onionSprite = when {
                 state.isOnionSkin && state.frames.size > 1 ->

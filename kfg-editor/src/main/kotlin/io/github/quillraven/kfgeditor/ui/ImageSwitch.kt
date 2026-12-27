@@ -41,4 +41,4 @@ private fun frameChange(old: List<Frame>, new: List<Frame>): String? {
     return if (new.isEmpty()) "removed$lost" else "${old.size} → ${frameCount(new.size)}$lost"
 }
 
-private fun frameCount(count: Int) = if (count == 1) "1 frame" else "$count frames"
+internal fun frameCount(count: Int) = if (count == 1) "1 frame" else "$count frames"

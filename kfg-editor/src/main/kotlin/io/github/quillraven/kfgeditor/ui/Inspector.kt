@@ -89,12 +89,8 @@ private fun ShapePanel(state: EditorState, obj: EditorObject) {
                     }
                 }
                 AddButtons(frameFields, add)
-                if (frameFields.isNotEmpty()) {
-                    FlowRow(horizontalArrangement = BUTTON_GAPS, verticalArrangement = BUTTON_GAPS) {
-                        if (state.frames.size > 1) {
-                            EditorButton(onClick = state.editing::copyShapesToAllFrames) { Text("Copy to all frames") }
-                        }
-                    }
+                if (frameFields.isNotEmpty() && state.frames.size > 1) {
+                    EditorButton(onClick = state.editing::copyShapesToAllFrames) { Text("Copy to all frames") }
                 }
             }
         }

@@ -62,6 +62,7 @@ internal class EditorState(val project: KfgProject, val loaded: LoadedProject) {
                 obj.category.problemsOf(
                     content = obj.content,
                     hasSprite = { project.spriteFiles[it] != null },
+                    canRead = { project.spriteSize(it) != null },
                     size = project.spriteSize(obj.content.sprite),
                 )
             }
@@ -117,7 +118,7 @@ internal class EditorState(val project: KfgProject, val loaded: LoadedProject) {
         selected = obj
         selection.clear()
         view.reset()
-        openAnimation(obj.category.animations?.types.orEmpty().firstOrNull { it in obj.animations })
+        openAnimation(obj.animationTypes.firstOrNull())
     }
 
     fun openAnimation(type: String?) {

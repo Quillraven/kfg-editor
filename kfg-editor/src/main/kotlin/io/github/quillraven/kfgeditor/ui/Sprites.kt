@@ -14,6 +14,8 @@ import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
 import io.github.quillraven.kfgeditor.project.SpriteFiles
 import org.jetbrains.skia.Image
+import java.io.File
+import java.io.IOException
 import kotlin.math.min
 import kotlin.math.roundToInt
 
@@ -36,7 +38,15 @@ internal class Sprites(private val files: SpriteFiles) {
     private val sprites = mutableMapOf<String, Sprite?>()
 
     operator fun get(name: String): Sprite? = sprites.getOrPut(name) {
-        files[name]?.let { Sprite(Image.makeFromEncoded(it.readBytes()).toComposeImageBitmap()) }
+        files[name]?.let(::readSprite)
+    }
+
+    private fun readSprite(file: File): Sprite? = try {
+        Sprite(Image.makeFromEncoded(file.readBytes()).toComposeImageBitmap())
+    } catch (_: IllegalArgumentException) {
+        null
+    } catch (_: IOException) {
+        null
     }
 
     fun visibleBounds(names: List<String>): IntRect? = names.mapNotNull { get(it)?.visibleBounds }

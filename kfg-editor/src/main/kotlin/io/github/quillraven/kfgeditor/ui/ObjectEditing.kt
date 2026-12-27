@@ -15,6 +15,7 @@ import io.github.quillraven.kfgeditor.config.ShapeRole
 import io.github.quillraven.kfgeditor.config.decode
 import io.github.quillraven.kfgeditor.config.derive
 import io.github.quillraven.kfgeditor.config.framesByDirection
+import io.github.quillraven.kfgeditor.config.placeholder
 import io.github.quillraven.kfgeditor.config.read
 import io.github.quillraven.kfgeditor.config.save
 import io.github.quillraven.kfgeditor.config.valueOf
@@ -32,6 +33,7 @@ import io.github.quillraven.kfgeditor.config.withTotalMillis
 import io.github.quillraven.kfgeditor.config.withoutFrame
 import io.github.quillraven.kfgeditor.project.Category
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -121,7 +123,7 @@ internal class ObjectEditing(private val state: EditorState) {
         obj.content = content
         selection.clear()
         if (state.animation == null) {
-            state.openAnimation(obj.category.animations?.types.orEmpty().firstOrNull { it in obj.animations })
+            state.openAnimation(obj.animationTypes.firstOrNull())
         }
         state.pause()
         error = null
@@ -431,7 +433,7 @@ internal class ObjectEditing(private val state: EditorState) {
         obj.content = switch.content
         error = null
         selection.clear()
-        val types = obj.category.animations?.types.orEmpty().filter { it in obj.animations }
+        val types = obj.animationTypes
         state.openAnimation(state.animation?.takeIf { it in types } ?: types.firstOrNull())
     }
 
@@ -475,5 +477,14 @@ internal class ObjectEditing(private val state: EditorState) {
 
     fun setProperty(property: Property, value: JsonElement?, mergeKey: Any? = null) {
         edit(mergeKey) { category, json -> category.withProperty(json, property.path, value) }
+    }
+
+    fun addItem(property: Property) {
+        val items = property.value as? JsonArray ?: JsonArray(emptyList())
+        val option = property.options?.firstOrNull()?.let(::JsonPrimitive)
+        edit { category, json ->
+            val item = option ?: property.type.getElementDescriptor(0).placeholder()
+            category.withProperty(json, property.path, JsonArray(items + item))
+        }
     }
 }

@@ -81,8 +81,8 @@ public class KfgProjectBuilder internal constructor() {
     /**
      * Adds a category, a tab of the editor, for objects of the serializable class [T].
      *
-     * With [newFrom], the user can create objects and switch the images of existing ones. The path of the image or folder that they start from is written into
-     * the field of [CategoryBuilder.imagePath].
+     * With [newFrom], the user can create objects and switch the images of existing ones. The path of the image or folder
+     * that they start from is written into the field of [CategoryBuilder.imagePath].
      *
      * @param name the title of the tab.
      * @param cfgFiles a glob pattern of the config files, relative to the config folder. `*.cfg` has a file per object,

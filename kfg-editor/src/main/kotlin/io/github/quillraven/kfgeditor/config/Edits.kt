@@ -125,11 +125,8 @@ internal fun Category<*>.withMovedFrame(json: JsonObject, list: FrameList, from:
     return withFrames(json, list, frames)
 }
 
-internal fun Category<*>.withDuplicatedFrame(json: JsonObject, list: FrameList, index: Int): JsonObject {
-    val frames = frames(json, list).toMutableList()
-    frames.add(index + 1, frames[index])
-    return withFrames(json, list, frames)
-}
+internal fun Category<*>.withDuplicatedFrame(json: JsonObject, list: FrameList, index: Int): JsonObject =
+    withInsertedFrame(json, list, index, frames(json, list)[index])
 
 internal fun Category<*>.withoutFrame(json: JsonObject, list: FrameList, index: Int): JsonObject =
     withFrames(json, list, frames(json, list).filterIndexed { i, _ -> i != index })

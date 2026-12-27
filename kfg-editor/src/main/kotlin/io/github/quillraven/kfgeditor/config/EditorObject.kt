@@ -26,6 +26,10 @@ public class EditorObject internal constructor(
     internal val animations: AnimationFrames<Frame>
         get() = content.animations
 
+    /** The types that have an animation, in the order of the editor. */
+    internal val animationTypes: List<String>
+        get() = category.animations?.types.orEmpty().filter { it in animations }
+
     internal val shapes: List<Shape>
         get() = content.shapes
     internal val propertyGroups: List<PropertyGroup>

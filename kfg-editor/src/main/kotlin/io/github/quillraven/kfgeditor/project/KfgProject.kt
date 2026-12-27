@@ -7,8 +7,11 @@ import io.github.quillraven.kfgeditor.config.ShapeRole
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.json.JsonObject
 import java.io.File
+import java.io.IOException
+import java.util.Optional
 import java.util.concurrent.ConcurrentHashMap
 import javax.imageio.ImageIO
+import kotlin.jvm.optionals.getOrNull
 
 /**
  * What the editor knows about a game, see [kfgProject]. The config files of the [categories] are in [cfgDir], the
@@ -23,13 +26,21 @@ public class KfgProject internal constructor(
 ) {
     internal val spriteFiles by lazy { SpriteFiles(spriteDir) }
 
-    private val spriteSizes = ConcurrentHashMap<File, SpriteSize>()
+    private val spriteSizes = ConcurrentHashMap<File, Optional<SpriteSize>>()
 
+    /** The size of the [sprite], or `null` if its image is missing or unreadable. */
     internal fun spriteSize(sprite: String): SpriteSize? {
         val file = spriteFiles[sprite] ?: return null
-        return spriteSizes[file] ?: ImageIO.read(file)
-            ?.let { SpriteSize(it.width / pixelsPerUnit, it.height / pixelsPerUnit) }
-            ?.also { spriteSizes[file] = it }
+        return spriteSizes.computeIfAbsent(file) { Optional.ofNullable(readSize(it)) }.getOrNull()
+    }
+
+    private fun readSize(file: File): SpriteSize? {
+        val image = try {
+            ImageIO.read(file)
+        } catch (_: IOException) {
+            null
+        }
+        return image?.let { SpriteSize(it.width / pixelsPerUnit, it.height / pixelsPerUnit) }
     }
 
     internal fun toUnits(bounds: Bounds, spriteHeight: Int): Bounds {
