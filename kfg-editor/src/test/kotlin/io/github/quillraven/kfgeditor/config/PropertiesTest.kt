@@ -120,7 +120,7 @@ class PropertiesTest {
         val loaded = loadDerived {
             derive(MonsterCfg::secret, hide = true) { value, _ -> value.lives * 50 }
             derive(MonsterCfg::title) { value, _ -> "Worth ${value.secret}" }
-            check { if (it.secret == 200) "checked" else null }
+            check { value, problems -> if (value.secret == 200) problems += "checked" }
         }
         val obj = loaded.objects.single()
         val properties = obj.propertyGroups.flatMap { it.properties }
@@ -163,6 +163,19 @@ class PropertiesTest {
 
         assertEquals(null, obj.category.derivedJson(obj.content, size = null))
         assertEquals(listOf("no secret"), obj.category.problemsOf(obj.content, hasSprite = { true }, canRead = { true }, size = null))
+    }
+
+    @Test
+    fun `a check can report several problems`() {
+        val obj = loadDerived {
+            derive(MonsterCfg::drops) { _, _ -> listOf(Drop(Trait.POWER, 2f), Drop(Trait.WIT, 1f), Drop(Trait.WIT, 3f)) }
+            check { value, problems ->
+                value.drops.filter { it.chance > 1f }.forEach { problems += "${it.item} has chance ${it.chance}" }
+            }
+        }.objects.single()
+
+        val problems = obj.category.problemsOf(obj.content, hasSprite = { true }, canRead = { true }, size = null)
+        assertEquals(listOf("POWER has chance 2.0", "WIT has chance 3.0"), problems)
     }
 
     @Test

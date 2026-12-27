@@ -47,9 +47,9 @@ fun slimeProject(): KfgProject = kfgProject(
         derive(SlimeCfg::attackReach, hide = true) { cfg, size -> attackReach(cfg, size) }
         derive(SlimeCfg::experience) { cfg, _ -> experience(cfg) }
 
-        check { cfg ->
-            val isWrong = cfg.loot.any { it.minCount > it.maxCount }
-            if (isWrong) "A loot has a larger minimum than maximum count" else null
+        check { cfg, problems ->
+            cfg.loot.filter { it.minCount > it.maxCount }
+                .forEach { problems += "Loot ${it.item} has a larger minimum than maximum count" }
         }
     }
 

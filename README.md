@@ -73,9 +73,9 @@ kfgProject("Slime demo", cfgDir, SPRITE_DIR, PIXELS_PER_UNIT) {
         group("Loot") { +SlimeCfg::loot }
         hide(SlimeCfg::imagePath)
 
-        check { cfg ->
-            val isWrong = cfg.loot.any { it.minCount > it.maxCount }
-            if (isWrong) "A loot has a larger minimum than maximum count" else null
+        check { cfg, problems ->
+            cfg.loot.filter { it.minCount > it.maxCount }
+                .forEach { problems += "Loot ${it.item} has a larger minimum than maximum count" }
         }
     }
 }
@@ -117,7 +117,7 @@ The demos save into `demo/assets`, so `git checkout demo/assets` (or a fresh cop
 kfg-editor is a normal library on Maven Central:
 
 ```kotlin
-implementation("io.github.quillraven:kfg-editor:0.2.0")
+implementation("io.github.quillraven:kfg-editor:0.3.0")
 ```
 
 [Getting started](https://github.com/Quillraven/kfg-editor/wiki/Getting-Started) shows the whole setup with a minimal example.

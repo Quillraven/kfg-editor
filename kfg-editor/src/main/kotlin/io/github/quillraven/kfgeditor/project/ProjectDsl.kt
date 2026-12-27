@@ -120,7 +120,7 @@ public class CategoryBuilder<T : Any> @PublishedApi internal constructor(
     private var sizeField: String? = null
     private val derivations = mutableListOf<(T, SpriteSize?) -> T>()
     private val derivedFields = mutableSetOf<String>()
-    private val checks = mutableListOf<(T) -> String?>()
+    private val checks = mutableListOf<(T, MutableList<String>) -> Unit>()
     private val options = mutableMapOf<String, List<String>>()
 
     /** Whether the objects are listed as a grid of large sprites by default. `false` by default. */
@@ -328,9 +328,13 @@ public class CategoryBuilder<T : Any> @PublishedApi internal constructor(
         }
     }
 
-    /** Adds a validation rule: [problem] returns why an object is invalid, or `null` if it is valid. */
-    public fun check(problem: (value: T) -> String?) {
-        checks += problem
+    /**
+     * Adds a validation [rule], which adds a message to `problems` for everything that is wrong with an object.
+     *
+     * Example: `check { cfg, problems -> if (cfg.lives <= 0) problems += "It has no lives" }`
+     */
+    public fun check(rule: (value: T, problems: MutableList<String>) -> Unit) {
+        checks += rule
     }
 
     private fun newObject(): ((name: String, sprite: String, sprites: List<String>) -> NewObject?)? {

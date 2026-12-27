@@ -82,7 +82,7 @@ internal class Category<T : Any>(
     val imagePathOf: ((T) -> String)?,
     val imagePathField: String?,
     val derivations: List<(T, SpriteSize?) -> T>,
-    val checks: List<(T) -> String?>,
+    val checks: List<(T, MutableList<String>) -> Unit>,
     val newObject: ((name: String, sprite: String, sprites: List<String>) -> NewObject?)?,
 ) {
     val isNamedByFile: Boolean

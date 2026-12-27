@@ -60,7 +60,7 @@ internal fun boxGame(dir: File, vararg patterns: String): KfgProject =
                         if (clip == null || frame == null) null else ImageName(clip, frame)
                     }
                 }
-                check { hero -> if (hero.body == null) "It has no body" else null }
+                check { hero, problems -> if (hero.body == null) problems += "It has no body" }
             }
         }
     }

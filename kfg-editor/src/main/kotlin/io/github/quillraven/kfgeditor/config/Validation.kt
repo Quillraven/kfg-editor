@@ -22,10 +22,13 @@ internal fun <T : Any> Category<T>.problemsOf(
     val derived = try {
         derive(value, size)
     } catch (e: IllegalArgumentException) {
-        return images + listOfNotNull(e.message) + checks.mapNotNull { it(value) }
+        return images + listOfNotNull(e.message) + failedChecks(value)
     }
-    return images + checks.mapNotNull { it(derived) }
+    return images + failedChecks(derived)
 }
+
+private fun <T : Any> Category<T>.failedChecks(value: T): List<String> =
+    buildList { checks.forEach { check -> check(value, this) } }
 
 private fun imageProblem(sprites: List<String>, problem: String): String? = when (sprites.size) {
     0 -> null
