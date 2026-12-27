@@ -19,7 +19,8 @@ tasks.jar {
 
 mavenPublishing {
     publishToMavenCentral()
-    signAllPublications()
+    // only the publish workflow has the key, publishing locally needs no signature
+    if (providers.gradleProperty("signingInMemoryKey").isPresent) signAllPublications()
 
     pom {
         name = "kfg-editor"
