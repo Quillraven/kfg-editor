@@ -21,10 +21,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.coerceIn
+import androidx.compose.ui.unit.constrain
 import androidx.compose.ui.unit.dp
 import java.awt.Cursor
 
@@ -45,16 +48,22 @@ internal fun ResizablePanes(
         fun limit(width: Dp, other: Dp): Dp =
             width.coerceIn(minPane, (maxWidth - other - minCenter).coerceAtLeast(minPane))
 
-        val leftWidth = limit(left, right)
-        val rightWidth = limit(right, left)
+        fun leftWidth() = limit(left, right)
+        fun rightWidth() = limit(right, left)
         Row {
-            leftPane(Modifier.width(leftWidth).fillMaxHeight())
-            Divider(onDrag = { left = limit(left + it, rightWidth) })
+            leftPane(Modifier.layoutWidth(::leftWidth).fillMaxHeight())
+            Divider(onDrag = { left = limit(left + it, rightWidth()) })
             center(Modifier.weight(1f).fillMaxHeight())
-            Divider(onDrag = { right = limit(right - it, leftWidth) })
-            rightPane(Modifier.width(rightWidth).fillMaxHeight())
+            Divider(onDrag = { right = limit(right - it, leftWidth()) })
+            rightPane(Modifier.layoutWidth(::rightWidth).fillMaxHeight())
         }
     }
+}
+
+/** Reads the [width] during the layout, so that a new one does not recompose the content. */
+private fun Modifier.layoutWidth(width: () -> Dp): Modifier = layout { measurable, constraints ->
+    val placeable = measurable.measure(constraints.constrain(Constraints.fixedWidth(width().roundToPx())))
+    layout(placeable.width, placeable.height) { placeable.place(0, 0) }
 }
 
 @Composable

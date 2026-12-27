@@ -139,13 +139,13 @@ internal fun Tooltip(text: String, content: @Composable () -> Unit) {
 }
 
 @Composable
-internal fun RowScope.EditorTab(isSelected: Boolean, onClick: () -> Unit, content: @Composable RowScope.() -> Unit) {
+internal fun EditorTab(isSelected: Boolean, onClick: () -> Unit, content: @Composable RowScope.() -> Unit) {
     Box(
-        modifier = Modifier.weight(1f).selectable(isSelected, onClick = onClick),
+        modifier = Modifier.selectable(isSelected, onClick = onClick),
         contentAlignment = Alignment.BottomCenter,
     ) {
         Row(
-            modifier = Modifier.padding(vertical = 9.dp),
+            modifier = Modifier.padding(horizontal = 6.dp, vertical = 9.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalAlignment = Alignment.CenterVertically,
             content = content,

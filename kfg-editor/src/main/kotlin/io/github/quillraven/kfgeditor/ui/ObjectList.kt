@@ -12,6 +12,7 @@ import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -64,10 +65,16 @@ internal fun ObjectList(state: EditorState, settings: EditorSettings, modifier: 
             SearchField(state, Modifier.weight(1f))
             ViewToggle(state.category, settings, isEnabled = !isSearching)
         }
-        Row(Modifier.fillMaxWidth().bottomLine(EditorTheme.colors.line)) {
+        FlowRow(Modifier.fillMaxWidth().bottomLine(EditorTheme.colors.line)) {
             state.project.categories.forEach { category ->
                 EditorTab(!isSearching && state.category == category, onClick = { state.showCategory(category) }) {
-                    Text(category.name, fontSize = TextSize.label, maxLines = 1)
+                    Text(
+                        text = category.name,
+                        modifier = Modifier.weight(1f, fill = false),
+                        fontSize = TextSize.label,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                     MutedText("${state.objectsOf(category).size}")
                 }
             }
