@@ -37,7 +37,6 @@ fun foxProject(): KfgProject = kfgProject(
             +CharacterCfg::jumpImpulse
         }
         group("AI") { +CharacterCfg::proximityRange }
-        hide(CharacterCfg::imagePath)
     }
 
     category<ItemCfg>(name = "Items", cfgFiles = "items.cfg", newFrom = "items/*") {
@@ -58,7 +57,6 @@ fun foxProject(): KfgProject = kfgProject(
             +ItemCfg::healing
             +ItemCfg::score
         }
-        hide(ItemCfg::imagePath)
     }
 
     category<PropCfg>(name = "Props", cfgFiles = "props.cfg", newFrom = "props/*") {
@@ -69,7 +67,5 @@ fun foxProject(): KfgProject = kfgProject(
         size(PropCfg::size)
 
         shapes(collision)
-
-        hide(PropCfg::imagePath)
     }
 }

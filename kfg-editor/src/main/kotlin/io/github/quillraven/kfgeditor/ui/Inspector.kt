@@ -40,10 +40,22 @@ internal fun Inspector(state: EditorState, obj: EditorObject, modifier: Modifier
     val scroll = key(obj) { rememberScrollState() }
     Box(modifier.background(EditorTheme.colors.panel)) {
         Column(Modifier.verticalScroll(scroll).padding(end = 8.dp)) {
+            ImagePanel(state, obj)
             ShapePanel(state, obj)
             PropertyPanel(state, obj)
         }
         VerticalScrollbar(rememberScrollbarAdapter(scroll), Modifier.align(Alignment.CenterEnd).fillMaxHeight())
+    }
+}
+
+/** Also shown if the image is missing, so that another one can be chosen. */
+@Composable
+private fun ImagePanel(state: EditorState, obj: EditorObject) {
+    if (obj.category.newObject == null) return
+
+    PanelGroup("Image") {
+        MutedText(state.editing.imagePathOf(obj))
+        EditorButton(onClick = { state.dialog = EditorDialog.SwitchImage(obj) }) { Text("Switch image…") }
     }
 }
 

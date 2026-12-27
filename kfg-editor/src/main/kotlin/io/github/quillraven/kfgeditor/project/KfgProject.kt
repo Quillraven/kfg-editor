@@ -69,6 +69,7 @@ internal class Category<T : Any>(
     val nameOf: ((T) -> String)?,
     val nameField: String?,
     val imagePathOf: ((T) -> String)?,
+    val imagePathField: String?,
     val derivations: List<(T, SpriteSize?) -> T>,
     val checks: List<(T) -> String?>,
     val newObject: ((name: String, sprite: String, sprites: List<String>) -> NewObject?)?,

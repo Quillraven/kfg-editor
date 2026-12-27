@@ -81,7 +81,7 @@ public class KfgProjectBuilder internal constructor() {
     /**
      * Adds a category, a tab of the editor, for objects of the serializable class [T].
      *
-     * With [newFrom], the user can create objects. The path of the image or folder that they start from is written into
+     * With [newFrom], the user can create objects and switch the images of existing ones. The path of the image or folder that they start from is written into
      * the field of [CategoryBuilder.imagePath].
      *
      * @param name the title of the tab.
@@ -419,6 +419,7 @@ public class CategoryBuilder<T : Any> @PublishedApi internal constructor(
             nameOf = nameOf,
             nameField = nameField,
             imagePathOf = imagePathOf,
+            imagePathField = imagePathField,
             derivations = derivations,
             checks = checks,
             newObject = newObject(),
@@ -433,8 +434,12 @@ public class CategoryBuilder<T : Any> @PublishedApi internal constructor(
 
         val shapeFields = roles.flatMap { it.fields }.filter { it.owner == descriptor }.map { it.name }
         val shownElsewhere = (shapeFields + listOfNotNull(animations?.fieldName, nameField)).toSet()
-        val others = descriptor.allPaths().filter { it.field !in shownElsewhere } - listed.toSet() - hiddenPaths.toSet()
-        return PropertyLayout(descriptor, groups, others, options, derivedFields)
+        // with new objects, the user chooses images instead of typing their path
+        val chosen = listOfNotNull(imagePathField?.takeIf { newFrom != null }?.let { PropertyPath(it) }).toSet()
+        val others = descriptor.allPaths().filter { it.field !in shownElsewhere } -
+            listed.toSet() - hiddenPaths.toSet() - chosen
+        val shown = groups.mapValues { it.value - chosen }.filterValues { it.isNotEmpty() }
+        return PropertyLayout(descriptor, shown, others, options, derivedFields)
     }
 }
 

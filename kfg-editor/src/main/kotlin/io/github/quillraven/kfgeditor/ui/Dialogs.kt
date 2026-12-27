@@ -55,6 +55,10 @@ internal sealed interface EditorDialog {
     class NewObject(val category: Category<*>) : EditorDialog
 
     class DeleteObject(val obj: EditorObject) : EditorDialog
+
+    class SwitchImage(val obj: EditorObject) : EditorDialog
+
+    class ConfirmImageSwitch(val switch: ImageSwitch) : EditorDialog
 }
 
 private val DIALOG_WIDTH = 560.dp
@@ -70,6 +74,8 @@ internal fun EditorDialogs(state: EditorState, quit: () -> Unit) {
         EditorDialog.ChangeImage -> ImageDialog(state, "Change the image", close, state.editing::changeImage)
         is EditorDialog.NewObject -> NewObjectDialog(state, dialog.category, close)
         is EditorDialog.DeleteObject -> DeleteObjectDialog(state, dialog.obj, close)
+        is EditorDialog.SwitchImage -> SwitchImageDialog(state, dialog.obj, close)
+        is EditorDialog.ConfirmImageSwitch -> ConfirmImageSwitchDialog(state, dialog.switch, close)
     }
 }
 
@@ -199,6 +205,62 @@ private fun NewObjectDialog(state: EditorState, category: Category<*>, close: ()
                 },
                 isEnabled = sprite != null,
             ) { Text("Create") }
+        },
+        dismissButton = { EditorButton(onClick = close) { Text("Cancel") } },
+    )
+}
+
+@Composable
+private fun SwitchImageDialog(state: EditorState, obj: EditorObject, close: () -> Unit) {
+    val sprites = remember { state.editing.switchableSprites(obj) }
+    val current = remember { state.editing.imagePathOf(obj) }
+    val label = { sprite: String -> state.editing.newObjectImagePath(obj.category, sprite) }
+
+    AlertDialog(
+        onDismissRequest = close,
+        title = { Text("Switch the image of ${obj.name}") },
+        text = {
+            Column(Modifier.width(DIALOG_WIDTH), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                if (sprites.isEmpty()) MutedText("There is no image to switch to.")
+                ImageGrid(sprites, selected = sprites.firstOrNull { label(it) == current }, label) { sprite ->
+                    val switch = state.editing.planImageSwitch(obj, sprite)?.takeIf { label(sprite) != current }
+                    if (switch?.rebuildsAnimations == true) {
+                        state.dialog = EditorDialog.ConfirmImageSwitch(switch)
+                    } else {
+                        switch?.let(state.editing::switchImage)
+                        close()
+                    }
+                }
+            }
+        },
+        confirmButton = {},
+        dismissButton = { EditorButton(onClick = close) { Text("Cancel") } },
+    )
+}
+
+@Composable
+private fun ConfirmImageSwitchDialog(state: EditorState, switch: ImageSwitch, close: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = close,
+        title = { Text("Rebuild the animations of ${switch.obj.name}?") },
+        text = {
+            Column(Modifier.width(DIALOG_WIDTH), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    "They are rebuilt from the new images. Frames keep their data by position, " +
+                        "so check your shapes and timings. You can undo this.",
+                )
+                LazyColumn(Modifier.heightIn(max = GRID_HEIGHT), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    items(switch.changes) { Text(it, color = EditorTheme.colors.warning) }
+                }
+            }
+        },
+        confirmButton = {
+            EditorButton(
+                onClick = {
+                    state.editing.switchImage(switch)
+                    close()
+                },
+            ) { Text("Continue") }
         },
         dismissButton = { EditorButton(onClick = close) { Text("Cancel") } },
     )

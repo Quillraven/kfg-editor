@@ -43,7 +43,6 @@ fun slimeProject(): KfgProject = kfgProject(
             +SlimeCfg::experience
             +SlimeCfg::loot
         }
-        group("Visual") { +SlimeCfg::imagePath }
 
         derive(SlimeCfg::attackReach, hide = true) { cfg, size -> attackReach(cfg, size) }
         derive(SlimeCfg::experience) { cfg, _ -> experience(cfg) }
@@ -62,8 +61,6 @@ fun slimeProject(): KfgProject = kfgProject(
         size(PropCfg::size)
 
         shapes(collision)
-
-        hide(PropCfg::imagePath)
     }
 }
 

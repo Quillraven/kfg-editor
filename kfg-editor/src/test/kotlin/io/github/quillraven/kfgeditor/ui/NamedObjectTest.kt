@@ -44,7 +44,7 @@ class NamedObjectTest {
 
         assertEquals(listOf("gem", "big-gem"), state.loaded.objects.map { it.name })
         val properties = state.selected?.propertyGroups.orEmpty().flatMap { it.properties }
-        assertEquals(listOf("image"), properties.map { it.name })
+        assertEquals(emptyList(), properties.map { it.name }, "the image is chosen, not typed")
     }
 
     @Test

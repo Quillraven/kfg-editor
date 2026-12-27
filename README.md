@@ -71,7 +71,7 @@ kfgProject("Slime demo", cfgDir, SPRITE_DIR, PIXELS_PER_UNIT) {
             +SlimeCfg::aggroRadius
         }
         group("Loot") { +SlimeCfg::loot }
-        group("Visual") { +SlimeCfg::imagePath }
+        hide(SlimeCfg::imagePath)
 
         check { cfg ->
             val isWrong = cfg.loot.any { it.minCount > it.maxCount }
@@ -272,6 +272,10 @@ There are three optional settings for `animations`: `types(...)` and `directions
 ## New objects
 
 Existing objects can always be edited. `newFrom` also adds a button for new ones, and says which images they start from.
+
+The same images can be chosen for an existing object with **Switch image…**, which replaces the property of `imagePath`.
+Animations are rebuilt from the new images, and each frame keeps the data of the one at its position. The editor lists
+the animations whose number of frames changes before it does that.
 Give every animated object its own folder, and group the folders by category:
 
 ```text

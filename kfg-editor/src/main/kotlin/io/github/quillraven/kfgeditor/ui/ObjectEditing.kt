@@ -120,6 +120,9 @@ internal class ObjectEditing(private val state: EditorState) {
         if (state.selected != obj) state.open(obj)
         obj.content = content
         selection.clear()
+        if (state.animation == null) {
+            state.openAnimation(obj.category.animations?.types.orEmpty().firstOrNull { it in obj.animations })
+        }
         state.pause()
         error = null
         state.keepFrameInRange()
@@ -362,6 +365,74 @@ internal class ObjectEditing(private val state: EditorState) {
         // what is derived from placeholders is no real value
         val unknown = if (content.missing.isEmpty()) emptySet() else content.missing + properties.derivedFields
         return file to read(file, JsonObject(derivedJson - unknown))
+    }
+
+    /** The images that the object can switch to: those of a new object, unless their name is taken. */
+    fun switchableSprites(obj: EditorObject): List<String> {
+        val names = state.objectsOfAll(obj.category).filter { it != obj }.map { it.name }.toSet()
+        return state.spriteNames.filter { sprite ->
+            val switch = planImageSwitch(obj, sprite) ?: return@filter false
+            switch.content.name !in names
+        }
+    }
+
+    /** What switching [obj] to the images of [sprite] results in, or `null` if no object can be made of them. */
+    fun planImageSwitch(obj: EditorObject, sprite: String): ImageSwitch? = try {
+        obj.category.imageSwitch(obj, sprite)
+    } catch (_: IllegalArgumentException) {
+        null
+    }
+
+    /** The image folder of the object or, for a single image, its path. */
+    fun imagePathOf(obj: EditorObject): String = obj.category.imagePath(obj.content)
+
+    private fun <T : Any> Category<T>.imagePath(content: ObjectContent): String =
+        imagePathOf?.invoke(valueOf(content)).orEmpty()
+
+    private fun <T : Any> Category<T>.imageSwitch(obj: EditorObject, sprite: String): ImageSwitch? {
+        val created = newObject?.invoke(NEW_NAME, sprite, state.spriteNames) ?: return null
+        val field = requireNotNull(imagePathField)
+        val before = obj.content
+        var json = JsonObject(before.json + (field to created.json.getValue(field)))
+        // without a way to create frames, they keep their file names and are looked up at the new path
+        val rebuilds = animations?.canCreateFrames == true && before.animations.isNotEmpty()
+        if (animations?.canCreateFrames == true) json = rebuildAnimations(before, json)
+
+        val after = read(obj.file, json)
+        val changes = if (rebuilds) animationChanges(before, after) else emptyList()
+        return ImageSwitch(obj, after, changes, rebuilds)
+    }
+
+    /** The animations of the images of [json]. A frame keeps all but its image from the one at its position. */
+    private fun <T : Any> Category<T>.rebuildAnimations(before: ObjectContent, json: JsonObject): JsonObject {
+        val animations = requireNotNull(animations)
+        val value = decode(json)
+        var result = JsonObject(json - animations.fieldName)
+        animations.types.forEach { type ->
+            val old = framesByDirection(before.json, type, before.animations[type]?.keys.orEmpty())
+            val frames = framesFromImages(value, type).mapValues { [direction, new] ->
+                new.mapIndexed { index, frame ->
+                    val kept = old[direction]?.getOrNull(index) ?: return@mapIndexed frame
+                    JsonObject(kept + (frame - animations.secondsName))
+                }
+            }
+            if (frames.isNotEmpty()) result = withAnimation(result, type, frames)
+        }
+        if (animations.fieldName in result || animations.fieldName !in before.json) return result
+
+        return JsonObject(result + (animations.fieldName to JsonObject(emptyMap())))
+    }
+
+    fun switchImage(switch: ImageSwitch) {
+        val obj = switch.obj
+        if (switch.content.json == obj.content.json) return
+
+        history.add(Change(obj, obj.content, switch.content, mergeKey = null))
+        obj.content = switch.content
+        error = null
+        selection.clear()
+        val types = obj.category.animations?.types.orEmpty().filter { it in obj.animations }
+        state.openAnimation(state.animation?.takeIf { it in types } ?: types.firstOrNull())
     }
 
     fun duplicateFrame() {
