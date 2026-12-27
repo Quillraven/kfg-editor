@@ -28,9 +28,9 @@ fun slimeProject(): KfgProject = kfgProject(
         imagePath(SlimeCfg::imagePath)
         size(SlimeCfg::size)
         animations(SlimeCfg::keyFrames) {
-            image { "${it.imageName}_${it.frameIdx}" }
+            image { it.file.removeSuffix(".png") }
             duration(KeyFrameCfg::duration)
-            newFrame { fileName -> newFrame(fileName) }
+            newFrame { fileName -> KeyFrameCfg("$fileName.png", duration = 0.1f) }
         }
 
         shapes(hurtbox, hitbox, collision)
@@ -63,7 +63,6 @@ fun slimeProject(): KfgProject = kfgProject(
 
         shapes(collision)
 
-        group("General") { +PropCfg::z }
         hide(PropCfg::imagePath)
     }
 }
@@ -90,8 +89,3 @@ private fun experience(cfg: SlimeCfg): Int {
 
 private val SlimeCfg.attackFrames: Collection<List<KeyFrameCfg>>
     get() = keyFrames[AnimationType.ATTACK].orEmpty().values
-
-private fun newFrame(fileName: String): KeyFrameCfg? {
-    val index = fileName.substringAfterLast('_').toIntOrNull() ?: return null
-    return KeyFrameCfg(fileName.substringBeforeLast('_'), index, duration = 0.1f)
-}

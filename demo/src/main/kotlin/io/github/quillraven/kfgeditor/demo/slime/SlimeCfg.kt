@@ -14,8 +14,7 @@ enum class Item { GREEN_GOO, UNDEAD_GOO, HERB, BONE }
 
 @Serializable
 data class KeyFrameCfg(
-    val imageName: String,
-    val frameIdx: Int,
+    val file: String,
     val duration: Float,
     val hurtboxes: List<RectCfg> = emptyList(),
     val hitboxes: List<RectCfg> = emptyList(),
@@ -42,5 +41,4 @@ data class PropCfg(
     val imagePath: String,
     val size: SizeCfg,
     val collisionBox: RectCfg? = null,
-    val z: Int = 0,
 )

@@ -32,8 +32,7 @@ data class LootDrop(val item: Item, val chance: Float, val minCount: Int, val ma
 
 @Serializable
 data class KeyFrameCfg(
-    val imageName: String,
-    val frameIdx: Int,
+    val file: String,
     val duration: Float,
     val hurtboxes: List<RectCfg> = emptyList(),
     val hitboxes: List<RectCfg> = emptyList(),
@@ -60,8 +59,9 @@ kfgProject("Slime demo", cfgDir, SPRITE_DIR, PIXELS_PER_UNIT) {
         imagePath(SlimeCfg::imagePath)
         size(SlimeCfg::size)
         animations(SlimeCfg::keyFrames) {
-            image { "${it.imageName}_${it.frameIdx}" }
+            image { it.file.removeSuffix(".png") }
             duration(KeyFrameCfg::duration)
+            newFrame { fileName -> KeyFrameCfg("$fileName.png", duration = 0.1f) }
         }
 
         shapes(hurtbox, hitbox, collision)
@@ -257,11 +257,11 @@ size(CharacterCfg::size)            // filled in from the image and pixelsPerUni
 
 Adding frames this way needs default values for all other fields of the frame class.
 
-If a file name is built from several fields, say how to build it and how to take it apart:
+If a frame does not simply store the file name, say how to get it and how to create a frame from it:
 
 ```kotlin
-image { "${it.imageName}_${it.frameIdx}" }  // frame to file name
-newFrame { fileName -> ... }                // file name to frame, or null
+image { it.file.removeSuffix(".png") }  // frame to file name
+newFrame { fileName -> ... }            // file name to frame, or null
 ```
 
 `imagePath { }` works the same way for special cases.
