@@ -3,6 +3,7 @@ jvmToolchainVersion = "17"
 kotlinVersion = "2.5.0"
 kotlinxSerializationVersion = "1.13.0"
 composeVersion = "1.13.0"
+mavenPublishVersion = "0.37.0"
 
 [libraries]
 kotlinGradlePlugin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlinVersion" }
@@ -19,3 +20,4 @@ composeBundle = ["composeFoundation", "composeMaterial3", "composeUi"]
 kotlinJvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlinVersion" }
 kotlinCompose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlinVersion" }
 kotlinSerialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlinVersion" }
+mavenPublish = { id = "com.vanniktech.maven.publish", version.ref = "mavenPublishVersion" }

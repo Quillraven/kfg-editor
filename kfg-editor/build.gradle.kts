@@ -2,7 +2,7 @@ plugins {
     id("kotlin-jvm")
     alias(libs.plugins.kotlinSerialization)
     alias(libs.plugins.kotlinCompose)
-    `maven-publish`
+    alias(libs.plugins.mavenPublish)
 }
 
 group = "io.github.quillraven"
@@ -12,18 +12,39 @@ kotlin {
     explicitApi()
 }
 
-java {
-    withSourcesJar()
-}
-
 tasks.jar {
     // shown in the "About" dialog
     manifest { attributes("Implementation-Version" to project.version) }
 }
 
-publishing {
-    publications {
-        create<MavenPublication>("library") { from(components["java"]) }
+mavenPublishing {
+    publishToMavenCentral()
+    signAllPublications()
+
+    pom {
+        name = "kfg-editor"
+        description = "A type-safe configuration editor for 2D pixel-art games, set up with a few lines of Kotlin."
+        url = "https://github.com/Quillraven/kfg-editor"
+        inceptionYear = "2026"
+
+        licenses {
+            license {
+                name = "MIT License"
+                url = "https://opensource.org/licenses/MIT"
+            }
+        }
+        developers {
+            developer {
+                id = "Quillraven"
+                name = "Quillraven"
+                url = "https://github.com/Quillraven"
+            }
+        }
+        scm {
+            url = "https://github.com/Quillraven/kfg-editor"
+            connection = "scm:git:https://github.com/Quillraven/kfg-editor.git"
+            developerConnection = "scm:git:ssh://git@github.com/Quillraven/kfg-editor.git"
+        }
     }
 }
 
