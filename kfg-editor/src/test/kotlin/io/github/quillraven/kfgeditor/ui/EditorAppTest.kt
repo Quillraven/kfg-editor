@@ -131,13 +131,13 @@ class EditorAppTest {
             }
         }
         category<ItemCfg>("Items", "item-*.cfg") {
-            stillImage { it.image }
+            imagePath { it.image }
         }
         category<ItemCfg>("Tools", "tool-*.cfg") {
-            stillImage { it.image }
+            imagePath { it.image }
         }
-        category<GemCfg>("Gems", "*.new", newFromImage = "*") {
-            stillImage(GemCfg::image)
+        category<GemCfg>("Gems", "*.new", newFrom = "*") {
+            imagePath(GemCfg::image)
         }
     }
 

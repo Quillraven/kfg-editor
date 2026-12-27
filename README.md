@@ -41,7 +41,7 @@ data class KeyFrameCfg(
 
 @Serializable
 data class SlimeCfg(
-    val imageFolder: String,
+    val imagePath: String,
     val size: SizeCfg,
     val collisionBox: RectCfg? = null,
     val stats: Map<Stat, Float> = emptyMap(),
@@ -56,20 +56,23 @@ kfgProject("Slime demo", cfgDir, SPRITE_DIR, PIXELS_PER_UNIT) {
     val hitbox = shape("Hitbox", Color(0xffff6b6b)) { rect(KeyFrameCfg::hitboxes) }
     val collision = shape("Collision", Color(0xffffd166)) { rect(SlimeCfg::collisionBox) }
 
-    category<SlimeCfg>("Slimes", "slime/*.cfg") {
-        shapes(hurtbox, hitbox, collision)
+    category<SlimeCfg>(name = "Slimes", cfgFiles = "slime/*.cfg") {
+        imagePath(SlimeCfg::imagePath)
+        size(SlimeCfg::size)
         animations(SlimeCfg::keyFrames) {
-            folder(SlimeCfg::imageFolder)
             image { "${it.imageName}_${it.frameIdx}" }
             duration(KeyFrameCfg::duration)
         }
+
+        shapes(hurtbox, hitbox, collision)
+
         group("Combat") {
             keys(SlimeCfg::stats, Stat.HEALTH, Stat.REGENERATION, Stat.SPEED, Stat.DAMAGE)
             +SlimeCfg::aggroRadius
         }
         group("Loot") { +SlimeCfg::loot }
-        group("Visual") { +SlimeCfg::imageFolder }
-        size(SlimeCfg::size)
+        group("Visual") { +SlimeCfg::imagePath }
+
         check { cfg ->
             val isWrong = cfg.loot.any { it.minCount > it.maxCount }
             if (isWrong) "A loot has a larger minimum than maximum count" else null
@@ -184,13 +187,15 @@ fun main() {
         val hitbox = shape("Hitbox", Color.Red) { rect(Frame::hitboxes) }
         val collision = shape("Collision", Color.Yellow) { rect(Hero::collisionBox) }
 
-        category<Hero>("Heroes", "hero.cfg") {
-            shapes(hitbox, collision)
+        category<Hero>(name = "Heroes", cfgFiles = "hero.cfg") {
+            imagePath { "hero" }
             animations(Hero::animations) {
-                folder { "hero" }
                 image(Frame::image)
                 duration(Frame::duration)
             }
+
+            shapes(hitbox, collision)
+
             group("General") { +Hero::life }
         }
     }
@@ -215,12 +220,12 @@ and other view settings between starts.
 
 | Call                                          | What it does                                                                                                                                        |
 |:----------------------------------------------|:----------------------------------------------------------------------------------------------------------------------------------------------------|
-| `category<T>(name, files)`                    | A tab for objects of the class `T`. `files` is a glob pattern: `*.cfg` for a file per object, `items.cfg` for a list.                               |
-| `newFromFolder`, `newFromImage`               | Optional parameters of `category`: the images that new objects start from, see [New objects](#new-objects).                                         |
+| `category<T>(name, cfgFiles)`                 | A tab for objects of the class `T`. `cfgFiles` is a glob pattern: `*.cfg` for a file per object, `items.cfg` for a list.                               |
+| `category<T>(name, cfgFiles, newFrom)`        | The same with a button for new objects. `newFrom` is a pattern for the images they start from, see [New objects](#new-objects).                     |
 | `shape(name, color) { rect(...) }`            | A kind of shape, also `circle`, `ellipse` and `point`. A field of the frame class is drawn per frame. One shape can list fields of several classes. |
 | `shapes(...)`                                 | The shapes that objects of a category can have.                                                                                                     |
 | `animations(field) { }`                       | The animations in `Map<Type, List<Frame>>` or `Map<Type, Map<Direction, List<Frame>>>`, see [Animations](#animations).                              |
-| `stillImage(field)`                           | The image of an object without animations.                                                                                                          |
+| `imagePath(field)`                            | The path of the object's images: a folder for an object with animations, a single image for one without.                                            |
 | `objectName(field)`                           | The field with the name of an object in a file that holds several. You type it for a new object.                                                    |
 | `objectName { }`                              | The same for a name that follows from other values, e.g. the image. It cannot be typed.                                                             |
 | `group(name) { +T::field }`, `keys(map, ...)` | The order and grouping of properties. The rest is listed under "Other".                                                                             |
@@ -238,15 +243,16 @@ The demos in [`demo/src`](demo/src/main/kotlin/io/github/quillraven/kfgeditor/de
 
 ## Animations
 
-A frame is one image with a duration. Name the fields that hold them, and the editor reads and writes them:
+An animated object has a folder of images, and a frame is one of them with a duration. Name the fields that hold them,
+and the editor reads and writes them:
 
 ```kotlin
+imagePath(CharacterCfg::imagePath)  // the images of a character, e.g. sprite/characters/fox/
 animations(CharacterCfg::animations) {
-    folder(CharacterCfg::imageFolder)  // the images of a character, e.g. sprite/characters/fox/
-    image(FrameCfg::image)             // the image of a frame, e.g. sprite/characters/fox/run_0.png
-    duration(FrameCfg::duration)       // in seconds
+    image(FrameCfg::image)          // the image of a frame, e.g. sprite/characters/fox/run_0.png
+    duration(FrameCfg::duration)    // in seconds
 }
-size(CharacterCfg::size)               // filled in from the image and pixelsPerUnit
+size(CharacterCfg::size)            // filled in from the image and pixelsPerUnit
 ```
 
 Adding frames this way needs default values for all other fields of the frame class.
@@ -258,15 +264,15 @@ image { "${it.imageName}_${it.frameIdx}" }  // frame to file name
 newFrame { fileName -> ... }                // file name to frame, or null
 ```
 
-`folder { }` and `stillImage { }` work the same way for special cases.
+`imagePath { }` works the same way for special cases.
 
 There are three optional settings for `animations`: `types(...)` and `directions(...)` limit what the editor offers, and
 `parseImage { }` is for files that are not named `{type}_{frame}` or `{type}_{direction}_{frame}`.
 
 ## New objects
 
-Existing objects can always be edited. `newFromFolder` and `newFromImage` also add a button for new ones, and say which
-images they start from. Give every animated object its own folder, and group the folders by category:
+Existing objects can always be edited. `newFrom` also adds a button for new ones, and says which images they start from.
+Give every animated object its own folder, and group the folders by category:
 
 ```text
 sprite/
@@ -277,18 +283,18 @@ sprite/
 ```
 
 ```kotlin
-category<CharacterCfg>("Characters", "character/*.cfg", newFromFolder = "characters/*") {
+category<CharacterCfg>(name = "Characters", cfgFiles = "character/*.cfg", newFrom = "characters/*") {
     // ...
 }
-category<PropCfg>("Props", "props.cfg", newFromImage = "props/*") {
+category<PropCfg>(name = "Props", cfgFiles = "props.cfg", newFrom = "props/*") {
     // ...
 }
 ```
 
-A category can have both, e.g. for props that are a single image or a folder of frames.
+`newFrom` accepts single images and, in a category with animations, folders. Props can therefore be a mix of both.
 
-The editor fills in the fields of `folder` or `stillImage`, `size` and `objectName`. It also creates every animation whose
-images are named `{type}_{frame}`: `run_0.png` and `run_1.png` become the animation `RUN`. The case does not matter.
+The editor fills in the fields of `imagePath`, `size` and `objectName`. It also creates every animation whose images are
+named `{type}_{frame}`: `run_0.png` and `run_1.png` become the animation `RUN`. The case does not matter.
 
 A folder is offered if it directly holds an image of the first animation type, e.g. `idle_0.png`. In a pattern, `*` stands
 for one level: `*` matches `fox` but not `characters/fox`, and `**` matches both. A single folder with the images of

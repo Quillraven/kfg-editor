@@ -136,7 +136,7 @@ class ConfigLoaderTest {
     }
 
     @Test
-    fun `an object without animation and still sprite is a problem`() {
+    fun `an object without frames and image path is a problem`() {
         dir.resolve("empty.cfg").writeText("""{ "clips": {} }""")
         val loaded = kfgProject("Test", dir.path, dir.path, pixelsPerUnit = 10f) {
             category<HeroCfg>("Heroes", "*.cfg") {
@@ -149,6 +149,15 @@ class ConfigLoaderTest {
 
         assertEquals(emptyList(), loaded.objects)
         assertTrue(loaded.problems.single().startsWith("empty.cfg"))
+    }
+
+    @Test
+    fun `an object without frames is loaded and its image is missing`() {
+        val loaded = load("empty.cfg" to """{ "image": "ghost" }""")
+
+        assertEquals(emptyList(), loaded.problems)
+        val problems = EditorState(loaded.project, loaded).objectProblems.map { it.second }
+        assertTrue("The image ghost.png is missing" in problems)
     }
 
     @Test

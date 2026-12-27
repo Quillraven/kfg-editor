@@ -26,7 +26,7 @@ data class LootDrop(val item: Item, val chance: Float, val minCount: Int, val ma
 
 @Serializable
 data class SlimeCfg(
-    val imageFolder: String,
+    val imagePath: String,
     val size: SizeCfg,
     val collisionBox: RectCfg? = null,
     val stats: Map<Stat, Float> = emptyMap(),

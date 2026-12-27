@@ -80,36 +80,32 @@ public class KfgProjectBuilder internal constructor() {
     /**
      * Adds a category, a tab of the editor, for objects of the serializable class [T].
      *
-     * With [newFromFolder] or [newFromImage], the user can create objects. Their images are written into the field of
-     * [AnimationsBuilder.folder] or [CategoryBuilder.stillImage]. In the patterns, `*` stands for one level of folders
-     * and `**` for any number of them.
+     * With [newFrom], the user can create objects. The path of the image or folder that they start from is written into
+     * the field of [CategoryBuilder.imagePath].
      *
      * @param name the title of the tab.
-     * @param files a glob pattern of the config files, relative to the config folder. `*.cfg` has a file per object,
+     * @param cfgFiles a glob pattern of the config files, relative to the config folder. `*.cfg` has a file per object,
      * `items.cfg` is a single file with a list of objects.
-     * @param newFromFolder a glob pattern for folders in the sprite folder. Each has the images of one animated object.
-     * @param newFromImage a glob pattern for single images in the sprite folder, without extension.
+     * @param newFrom a glob pattern for paths in the sprite folder: of single images without extension and, for a
+     * category with animations, of folders with the images of one object each. `*` stands for one level of folders and
+     * `**` for any number of them.
      */
     public inline fun <reified T : Any> category(
         name: String,
-        files: String,
-        newFromFolder: String? = null,
-        newFromImage: String? = null,
+        cfgFiles: String,
+        newFrom: String? = null,
         build: CategoryBuilder<T>.() -> Unit,
     ) {
-        categories += CategoryBuilder(name, files, newFromFolder, newFromImage, serializer<T>()).apply(build).build()
+        categories += CategoryBuilder(name, cfgFiles, newFrom, serializer<T>()).apply(build).build()
     }
 }
-
-private typealias NewObjectRule = (sprite: String, sprites: List<String>) -> JsonObject?
 
 /** Builder of a [Category] with config class [T], see [KfgProjectBuilder.category]. */
 @KfgDsl
 public class CategoryBuilder<T : Any> @PublishedApi internal constructor(
     private val name: String,
-    private val files: String,
-    private val newFromFolder: String?,
-    private val newFromImage: String?,
+    private val cfgFiles: String,
+    private val newFrom: String?,
     private val serializer: KSerializer<T>,
 ) {
     private val roles = mutableListOf<ShapeRole>()
@@ -118,8 +114,8 @@ public class CategoryBuilder<T : Any> @PublishedApi internal constructor(
     private var animations: Animations<T, *>? = null
     private var nameOf: ((T) -> String)? = null
     private var nameField: String? = null
-    private var stillSpriteOf: ((T) -> String)? = null
-    private var stillImageField: String? = null
+    private var imagePathOf: ((T) -> String)? = null
+    private var imagePathField: String? = null
     private var sizeField: String? = null
     private val derivations = mutableListOf<(T, SpriteSize?) -> T>()
     private val checks = mutableListOf<(T) -> String?>()
@@ -196,30 +192,35 @@ public class CategoryBuilder<T : Any> @PublishedApi internal constructor(
     }
 
     /**
-     * The field with the image of an object without animations: its path in the sprite folder, without extension.
+     * The field with the path of an object's images in the sprite folder: the folder of an object with [animations], or
+     * the single image, without extension, of an object without. By default, the images of animations are in the sprite
+     * folder itself.
      *
-     * Example: `stillImage(PropCfg::imagePath)`
+     * Example: `imagePath(CharacterCfg::imagePath)`
      */
-    public fun stillImage(field: KProperty1<T, String>) {
-        stillSpriteOf = field
-        stillImageField = field.name
+    public fun imagePath(field: KProperty1<T, String>) {
+        imagePathOf = field
+        imagePathField = field.name
     }
 
     /**
-     * The image of an object without animations, if it is not simply a field.
+     * The path of an object's images, if it is not simply a field.
      *
-     * Example: `stillImage { "props/${it.name}" }`
+     * Example: `imagePath { "character/${it.name}" }`
      */
-    public fun stillImage(path: (obj: T) -> String) {
-        stillSpriteOf = path
-        stillImageField = null
+    public fun imagePath(path: (obj: T) -> String) {
+        imagePathOf = path
+        imagePathField = null
     }
+
+    @PublishedApi
+    internal fun imageFolderOf(value: T): String = imagePathOf?.invoke(value).orEmpty()
 
     /**
      * The field with the size of an object. The editor fills it in: the size of its image in config units.
      *
      * The field needs a class with `width` and `height` of type [Float]. It is hidden from the property panel and
-     * written on save. The image is the still image or the first frame of the first animation.
+     * written on save. The image is the first frame of the first animation or, without any, the one of [imagePath].
      *
      * Example: `size(CharacterCfg::size)`
      */
@@ -233,9 +234,8 @@ public class CategoryBuilder<T : Any> @PublishedApi internal constructor(
      * The animations in [field]. Each frame of class [F] is one image with a duration, as described in [build]:
      * ```
      * animations(CharacterCfg::animations) {
-     *     folder(CharacterCfg::imageFolder)  // the images of a character, e.g. characters/fox/
-     *     image(FrameCfg::image)             // the image of a frame, e.g. characters/fox/run_0.png
-     *     duration(FrameCfg::duration)       // in seconds
+     *     image(FrameCfg::image)        // the file name of the image in the imagePath, e.g. run_0
+     *     duration(FrameCfg::duration)  // in seconds
      * }
      * ```
      */
@@ -250,7 +250,7 @@ public class CategoryBuilder<T : Any> @PublishedApi internal constructor(
         ) { defaultDirectedImageName<A, D>(it) }
         builder.apply(build)
         addAnimations(
-            builder.build(field.name) { value ->
+            builder.build(field.name, { imageFolderOf(it) }) { value ->
                 field.get(value).entries.associate { [type, frames] ->
                     types.serialName(type) to frames.mapKeys { directions.serialName(it.key) }
                 }
@@ -270,7 +270,7 @@ public class CategoryBuilder<T : Any> @PublishedApi internal constructor(
         ) { defaultImageName<A>(it) }
         builder.apply(build)
         addAnimations(
-            builder.build(field.name) { value ->
+            builder.build(field.name, { imageFolderOf(it) }) { value ->
                 field.get(value).entries.associate { [type, frames] ->
                     types.serialName(type) to mapOf(NO_DIRECTION to frames)
                 }
@@ -281,9 +281,9 @@ public class CategoryBuilder<T : Any> @PublishedApi internal constructor(
     /**
      * Adds a [derivation] that updates values which follow from others, applied on save and when an object is created.
      *
-     * [derivation] returns the updated object. `size` is the size in config units of the still image or of the
-     * first frame of the first animation, or `null` if that image is missing. Throwing [IllegalArgumentException]
-     * prevents saving.
+     * [derivation] returns the updated object. `size` is the size in config units of the first frame of the first
+     * animation or, without any, of the image of [imagePath]. It is `null` if that image is missing. Throwing
+     * [IllegalArgumentException] prevents saving.
      */
     public fun derive(derivation: (value: T, size: SpriteSize?) -> T) {
         derivations += derivation
@@ -295,41 +295,36 @@ public class CategoryBuilder<T : Any> @PublishedApi internal constructor(
     }
 
     private fun newObject(): ((name: String, sprite: String, sprites: List<String>) -> NewObject?)? {
-        val rules = listOfNotNull(newFromImage?.let(::imageRule), newFromFolder?.let(::folderRule))
-        if (rules.isEmpty()) return null
+        if (newFrom == null) return null
 
         requireNewFile()
+        val field = newImageField()
+        val matcher = FileSystems.getDefault().getPathMatcher("glob:$newFrom")
         return { name, sprite, sprites ->
-            rules.firstNotNullOfOrNull { it(sprite, sprites) }?.let { NewObject(files.replace("*", name), it) }
+            newImagePath(sprite, sprites, matcher)?.let { NewObject(cfgFiles.replace("*", name), objectOf(field, it)) }
+        }
+    }
+
+    private fun newImagePath(sprite: String, sprites: List<String>, matcher: PathMatcher): String? {
+        val folder = sprite.substringBeforeLast('/', "")
+        val isAnimated = animations?.parseImage(sprite) != null
+        return when {
+            isAnimated && folder.isNotEmpty() && matcher.matches(Path(folder)) ->
+                folder.takeIf { animations?.isFirstImage(sprite, sprites) == true }
+
+            matcher.matches(Path(sprite)) -> sprite
+            else -> null
         }
     }
 
     private fun requireNewFile() {
         val isNameTyped = nameOf == null || nameField != null
-        val isSingleFile = '*' !in files
-        val isFilePerName = isNameTyped && files.count { it == '*' } == 1 && '*' in files.substringAfterLast('/')
-        require(files.none { it in "?[]{}\\" } && (isSingleFile || isFilePerName)) {
-            "Category '$name' cannot create objects, because their file does not follow from '$files'"
+        val isSingleFile = '*' !in cfgFiles
+        val isFilePerName = isNameTyped && cfgFiles.count { it == '*' } == 1 && '*' in cfgFiles.substringAfterLast('/')
+        require(cfgFiles.none { it in "?[]{}\\" } && (isSingleFile || isFilePerName)) {
+            "Category '$name' cannot create objects, because their file does not follow from '$cfgFiles'"
         }
     }
-
-    private fun imageRule(pattern: String): NewObjectRule {
-        val field = checkedField(stillImageField, "stillImage(field)")
-        val matcher = globMatcher(pattern)
-        return { sprite, _ -> if (matcher.matches(Path(sprite))) objectOf(field, sprite) else null }
-    }
-
-    private fun folderRule(pattern: String): NewObjectRule {
-        val field = checkedField(animations?.folderField, "folder(field)")
-        val matcher = globMatcher(pattern)
-        return { sprite, sprites ->
-            val folder = sprite.substringBeforeLast('/', "")
-            val isMatch = folder.isNotEmpty() && matcher.matches(Path(folder))
-            if (isMatch && animations?.isFirstImage(sprite, sprites) == true) objectOf(field, folder) else null
-        }
-    }
-
-    private fun globMatcher(pattern: String): PathMatcher = FileSystems.getDefault().getPathMatcher("glob:$pattern")
 
     private fun T.toJson(): JsonObject = Json.encodeToJsonElement(serializer, this) as JsonObject
 
@@ -345,8 +340,8 @@ public class CategoryBuilder<T : Any> @PublishedApi internal constructor(
         return JsonObject(listOfNotNull(name, size).toMap() + (field to JsonPrimitive(value)))
     }
 
-    private fun checkedField(field: String?, needed: String): String {
-        requireNotNull(field) { "Category '$name' needs $needed for new objects" }
+    private fun newImageField(): String {
+        val field = requireNotNull(imagePathField) { "Category '$name' needs imagePath(field) for new objects" }
         val (descriptor) = serializer
         val missing = (descriptor.requiredFields() - setOfNotNull(field, sizeField, nameField))
             .filterNot { descriptor.fieldType(it).isEnterable && PropertyPath(it) !in hiddenPaths }
@@ -361,7 +356,7 @@ public class CategoryBuilder<T : Any> @PublishedApi internal constructor(
 
     @PublishedApi
     internal fun build(): Category<T> {
-        val fields = listOfNotNull(nameField, stillImageField, animations?.fieldName, animations?.folderField)
+        val fields = listOfNotNull(nameField, imagePathField, animations?.fieldName)
         (fields + options.keys).forEach(serializer.descriptor::fieldType)
         val owners = listOfNotNull(serializer.descriptor, animations?.frameDescriptor)
         val ownRoles = roles.associateWith { role ->
@@ -377,12 +372,12 @@ public class CategoryBuilder<T : Any> @PublishedApi internal constructor(
             badgeRole = badgeRole?.let { badge ->
                 requireNotNull(ownRoles[badge]) { "Category '$name' needs its badge '${badge.name}' in shapes()" }
             },
-            filePattern = files,
+            filePattern = cfgFiles,
             serializer = serializer,
             properties = propertyLayout(),
             nameOf = nameOf,
             nameField = nameField,
-            stillSpriteOf = stillSpriteOf,
+            imagePathOf = imagePathOf,
             derivations = derivations,
             checks = checks,
             newObject = newObject(),

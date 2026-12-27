@@ -40,7 +40,7 @@ class PropertiesTest {
         dir.resolve("monster.cfg").writeText(json)
         val project = kfgProject("Test", dir.path, dir.path, pixelsPerUnit = 1f) {
             category<MonsterCfg>("Monsters", "*.cfg") {
-                stillImage { it.image }
+                imagePath { it.image }
                 define()
             }
         }
@@ -86,7 +86,7 @@ class PropertiesTest {
         dir.resolve("monster.cfg").writeText(json)
         val project = kfgProject("Test", dir.path, dir.path, pixelsPerUnit = 1f) {
             category<MonsterCfg>("Monsters", "*.cfg") {
-                stillImage(MonsterCfg::image)
+                imagePath(MonsterCfg::image)
                 options(MonsterCfg::title, listOf("King", "Queen"))
             }
         }

@@ -193,7 +193,8 @@ class EditingTest {
 
     @Test
     fun `a missing animation exists with its first frame and can be undone`() {
-        state.editing.createObject(category(), "ghost", "g")
+        file.writeText(HERO_FILE.second.replace(""""JUMP": [{ "image": "j", "time": 0.1 }],""", ""))
+        val state = boxGame(dir, "*.cfg").let { EditorState(it, it.load()) }
         state.openAnimation("JUMP")
         assertTrue(state.isMissingFrames)
 
@@ -232,16 +233,17 @@ class EditingTest {
 
     @Test
     fun `a new object gets every animation that there are images for`() {
-        listOf("stand_2", "stand_1", "jump_1").forEach { dir.resolve("$it.png").createNewFile() }
+        dir.resolve("ghost").mkdir()
+        listOf("stand_2", "stand_1", "jump_1").forEach { dir.resolve("ghost/$it.png").createNewFile() }
         val state = boxGame(dir, "*.cfg").let { EditorState(it, it.load()) }
 
-        assertTrue("stand_1" in state.editing.newObjectSprites(category()))
-        assertEquals(null, state.editing.createObject(category(), "ghost", "stand_1"))
+        assertEquals(listOf("ghost/stand_1"), state.editing.newObjectSprites(category()).filter { "ghost" in it })
+        assertEquals(null, state.editing.createObject(category(), "ghost", "ghost/stand_1"))
 
         state.openAnimation("STAND")
-        assertEquals(listOf("stand_1", "stand_2"), state.frames.map { it.sprite })
+        assertEquals(listOf("ghost/stand_1", "ghost/stand_2"), state.frames.map { it.sprite })
         state.openAnimation("JUMP")
-        assertEquals(listOf("jump_1"), state.frames.map { it.sprite })
+        assertEquals(listOf("ghost/jump_1"), state.frames.map { it.sprite })
     }
 
     @Test
@@ -350,8 +352,8 @@ class EditingTest {
     @Test
     fun `saving a new object creates the missing folder of its file`() {
         val project = kfgProject("Test", dir.path, dir.path, pixelsPerUnit = 1f) {
-            category<HeroCfg>("Heroes", "a/b/*.cfg", newFromImage = "*") {
-                stillImage(HeroCfg::image)
+            category<HeroCfg>("Heroes", "a/b/*.cfg", newFrom = "*") {
+                imagePath(HeroCfg::image)
             }
         }
         val state = EditorState(project, project.load())

@@ -46,15 +46,15 @@ internal fun boxGame(dir: File, vararg patterns: String): KfgProject =
         val feet = shape("Feet", color = Color.Blue) { rect(HeroCfg::feet) }
         patterns.forEach { pattern ->
             val body = shape("Body", color = Color.Green) { rect(HeroCfg::body) }
-            category<HeroCfg>("Heroes $pattern", pattern, newFromImage = "**") {
-                stillImage(HeroCfg::image)
+            category<HeroCfg>("Heroes $pattern", pattern, newFrom = "**") {
+                imagePath(HeroCfg::image)
                 shapes(hit, body, feet)
                 animations(HeroCfg::clips) {
                     image { it.image }
                     duration(ClipFrame::time)
                     newFrame { ClipFrame(it, 0.5f) }
                     parseImage { sprite ->
-                        val name = sprite.substringBeforeLast('_')
+                        val name = sprite.substringAfterLast('/').substringBeforeLast('_')
                         val frame = sprite.substringAfterLast('_').toIntOrNull()
                         val clip = Clip.entries.firstOrNull { it.name.lowercase() == name }
                         if (clip == null || frame == null) null else ImageName(clip, frame)

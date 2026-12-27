@@ -23,8 +23,8 @@ class NamedObjectTest {
     }
 
     private fun project(content: String) = kfgProject("Test", dir.path, dir.path, pixelsPerUnit = 1f) {
-        category<Pickup>("Pickups", "pickups.cfg", newFromImage = "*") {
-            stillImage(Pickup::image)
+        category<Pickup>("Pickups", "pickups.cfg", newFrom = "*") {
+            imagePath(Pickup::image)
             objectName(Pickup::name)
         }
     }.also {

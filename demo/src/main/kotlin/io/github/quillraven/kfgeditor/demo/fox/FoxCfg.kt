@@ -15,7 +15,7 @@ data class FrameCfg(
 
 @Serializable
 data class CharacterCfg(
-    val imageFolder: String,
+    val imagePath: String,
     val size: SizeCfg,
     val collisionBox: RectCfg? = null,
     val life: Int,
@@ -28,7 +28,7 @@ data class CharacterCfg(
 @Serializable
 data class ItemCfg(
     val name: String,
-    val imageFolder: String,
+    val imagePath: String,
     val size: SizeCfg,
     val collisionBox: RectCfg? = null,
     val healing: Int = 0,

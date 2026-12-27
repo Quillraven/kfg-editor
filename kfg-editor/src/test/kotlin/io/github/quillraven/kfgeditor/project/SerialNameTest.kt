@@ -131,7 +131,7 @@ class SerialNameTest {
 
         rejects("dots") { shape("Dot", Color.Red) { point(RenamedPic::dots) } }
         rejectsInCategory("text") { objectName(Renamed::text) }
-        rejectsInCategory("text") { stillImage(Renamed::text) }
+        rejectsInCategory("text") { imagePath(Renamed::text) }
         rejectsInCategory("text") { options(Renamed::text, listOf("a")) }
         rejectsInCategory("acts") {
             animations(Renamed::acts) {
@@ -140,8 +140,8 @@ class SerialNameTest {
             }
         }
         rejectsInCategory("text") {
+            imagePath(Renamed::text)
             animations(Renamed::plainActs) {
-                folder(Renamed::text)
                 image(RenamedPic::plainImage)
                 duration(RenamedPic::plainTime)
             }

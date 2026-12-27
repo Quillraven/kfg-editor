@@ -16,11 +16,13 @@ private val fileJson = Json { prettyPrint = true }
  *
  * A file without objects is deleted, unless it holds a list, which is kept empty.
  *
- * @throws IllegalArgumentException if a required value is missing or a value cannot be derived. Nothing is written then.
+ * @throws IllegalArgumentException if a required value is missing or a value cannot be derived. Nothing is
+ * written then.
  */
 public fun LoadedProject.save() {
     objects.forEach { obj ->
-        require(obj.content.missing.isEmpty()) { "${obj.name}: ${obj.content.missing.joinToString { "'$it'" }} is required" }
+        val (missing) = obj.content
+        require(missing.isEmpty()) { "${obj.name}: ${missing.joinToString { "'$it'" }} is required" }
     }
     val derived = objects.groupBy { it.category }.flatMap { [category, objects] -> category.derive(objects, project) }
     derived.forEach { [obj, content] -> obj.content = content }

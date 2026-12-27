@@ -18,7 +18,8 @@ import kotlin.reflect.KProperty1
  *
  * The editor needs [image] and [duration]. If [image] names a field, e.g. `image(FrameCfg::image)`, it can also add
  * frames. Otherwise, it needs [newFrame] for that.
- * The image of a frame is the file `{folder}/{image}.png` in the sprite folder.
+ * The image of a frame is the file `{image}.png` in the
+ * [CategoryBuilder.imagePath] of its object.
  */
 @KfgDsl
 public class AnimationsBuilder<T, A : Enum<A>, D : Enum<D>, F> @PublishedApi internal constructor(
@@ -29,8 +30,6 @@ public class AnimationsBuilder<T, A : Enum<A>, D : Enum<D>, F> @PublishedApi int
     private val frameSerializer: KSerializer<F>,
     private var parser: (path: String) -> ImageName<A, D>?,
 ) {
-    private var folderOf: (T) -> String = { "" }
-    private var folderField: String? = null
     private var imageOf: ((F) -> String)? = null
     private var imageField: String? = null
     private var defaultSeconds = 0.1f
@@ -38,27 +37,7 @@ public class AnimationsBuilder<T, A : Enum<A>, D : Enum<D>, F> @PublishedApi int
     private var createFrame: ((String) -> F?)? = null
 
     /**
-     * The field with the folder of an object's images. By default, the images are in the sprite folder itself.
-     *
-     * Example: `folder(CharacterCfg::imageFolder)`
-     */
-    public fun folder(field: KProperty1<T, String>) {
-        folderOf = field
-        folderField = field.name
-    }
-
-    /**
-     * The folder with the images of an object, if it is not simply a field.
-     *
-     * Example: `folder { "character/${it.name}" }`
-     */
-    public fun folder(folder: (obj: T) -> String) {
-        folderOf = folder
-        folderField = null
-    }
-
-    /**
-     * The field with the image of a frame: its file name in the [folder], without extension.
+     * The field with the image of a frame: its file name in the [CategoryBuilder.imagePath], without extension.
      *
      * The editor writes this field when you add a frame or change its image. Adding frames requires that all other
      * fields, except the duration, have default values.
@@ -125,11 +104,14 @@ public class AnimationsBuilder<T, A : Enum<A>, D : Enum<D>, F> @PublishedApi int
     }
 
     @PublishedApi
-    internal fun build(fieldName: String, framesOf: (T) -> AnimationFrames<F>): Animations<T, F> {
+    internal fun build(
+        fieldName: String,
+        folder: (T) -> String,
+        framesOf: (T) -> AnimationFrames<F>,
+    ): Animations<T, F> {
         val image = requireNotNull(imageOf) { "animations of '$fieldName' needs image { }" }
         val duration = requireNotNull(durationField) { "animations of '$fieldName' needs duration()" }
         listOfNotNull(imageField, duration.name).forEach(frameSerializer.descriptor::fieldType)
-        val folder = folderOf
         val parse = parser
 
         fun pathOf(obj: T, frame: F): String =
@@ -144,7 +126,6 @@ public class AnimationsBuilder<T, A : Enum<A>, D : Enum<D>, F> @PublishedApi int
             sprite = ::pathOf,
             secondsName = duration.name,
             seconds = duration,
-            folderField = folderField,
             frameOf = (createFrame ?: imageField?.let { frameFromField(it, duration.name) })?.let { create ->
                 { obj, path ->
                     val prefix = folder(obj).let { if (it.isEmpty()) "" else "$it/" }

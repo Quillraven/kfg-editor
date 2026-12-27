@@ -88,7 +88,7 @@ internal fun <T : Any> Category<T>.read(file: File, source: JsonElement): Object
     val fullJson = JsonObject(jsonWithDefaults.encodeToJsonElement(serializer, value) as JsonObject - missing)
     val frames = animations?.read(value, json, shapeRoles).orEmpty()
     val sprite = frames.values.flatMap { it.values }.flatten().firstOrNull()?.sprite
-        ?: requireNotNull(stillSpriteOf?.invoke(value)) { "An object has neither an animation nor a still sprite" }
+        ?: requireNotNull(imagePathOf?.invoke(value)) { "An object has neither frames nor an imagePath" }
     return ObjectContent(
         value = value,
         json = json,

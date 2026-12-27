@@ -21,35 +21,41 @@ fun slimeProject(): KfgProject = kfgProject(
         rect(PropCfg::collisionBox)
     }
 
-    category<SlimeCfg>("Slimes", "slime/*.cfg", newFromFolder = "slimes/*") {
-        shapes(hurtbox, hitbox, collision)
+    category<SlimeCfg>(name = "Slimes", cfgFiles = "slime/*.cfg", newFrom = "slimes/*") {
+        imagePath(SlimeCfg::imagePath)
+        size(SlimeCfg::size)
         animations(SlimeCfg::keyFrames) {
-            folder(SlimeCfg::imageFolder)
             image { "${it.imageName}_${it.frameIdx}" }
             duration(KeyFrameCfg::duration)
             newFrame { fileName -> newFrame(fileName) }
         }
+
+        shapes(hurtbox, hitbox, collision)
+
         group("Combat") {
             keys(SlimeCfg::stats, Stat.HEALTH, Stat.REGENERATION, Stat.SPEED, Stat.DAMAGE)
             +SlimeCfg::aggroRadius
         }
         group("Loot") { +SlimeCfg::loot }
-        group("Visual") { +SlimeCfg::imageFolder }
-        size(SlimeCfg::size)
+        group("Visual") { +SlimeCfg::imagePath }
+
         check { cfg ->
             val isWrong = cfg.loot.any { it.minCount > it.maxCount }
             if (isWrong) "A loot has a larger minimum than maximum count" else null
         }
     }
 
-    category<PropCfg>("Props", "props.cfg", newFromImage = "props/*") {
+    category<PropCfg>(name = "Props", cfgFiles = "props.cfg", newFrom = "props/*") {
         isGrid = true
-        shapes(collision)
         objectName { it.imagePath.substringAfterLast('/') }
-        stillImage(PropCfg::imagePath)
+
+        imagePath(PropCfg::imagePath)
+        size(PropCfg::size)
+
+        shapes(collision)
+
         group("General") { +PropCfg::z }
         hide(PropCfg::imagePath)
-        size(PropCfg::size)
     }
 }
 

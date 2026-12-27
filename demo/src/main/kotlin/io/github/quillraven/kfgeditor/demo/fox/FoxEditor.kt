@@ -21,47 +21,55 @@ fun foxProject(): KfgProject = kfgProject(
         rect(PropCfg::collisionBox)
     }
 
-    category<CharacterCfg>("Characters", "character/*.cfg", newFromFolder = "characters/*") {
-        shapes(hitbox, collision)
+    category<CharacterCfg>(name = "Characters", cfgFiles = "character/*.cfg", newFrom = "characters/*") {
+        imagePath(CharacterCfg::imagePath)
+        size(CharacterCfg::size)
         animations(CharacterCfg::animations) {
-            folder(CharacterCfg::imageFolder)
             image(FrameCfg::image)
             duration(FrameCfg::duration)
         }
+
+        shapes(hitbox, collision)
+
         group("General") { +CharacterCfg::life }
         group("Physics") {
             +CharacterCfg::maxSpeed
             +CharacterCfg::jumpImpulse
         }
         group("AI") { +CharacterCfg::proximityRange }
-        hide(CharacterCfg::imageFolder)
-        size(CharacterCfg::size)
+        hide(CharacterCfg::imagePath)
     }
 
-    category<ItemCfg>("Items", "items.cfg", newFromFolder = "items/*") {
+    category<ItemCfg>(name = "Items", cfgFiles = "items.cfg", newFrom = "items/*") {
         isGrid = true
-        shapes(collision)
         objectName(ItemCfg::name)
+
+        imagePath(ItemCfg::imagePath)
+        size(ItemCfg::size)
         animations(ItemCfg::animations) {
-            folder(ItemCfg::imageFolder)
             image(FrameCfg::image)
             duration(FrameCfg::duration)
             types(AnimationType.IDLE)
         }
+
+        shapes(collision)
+
         group("Reward") {
             +ItemCfg::healing
             +ItemCfg::score
         }
-        hide(ItemCfg::imageFolder)
-        size(ItemCfg::size)
+        hide(ItemCfg::imagePath)
     }
 
-    category<PropCfg>("Props", "props.cfg", newFromImage = "props/*") {
+    category<PropCfg>(name = "Props", cfgFiles = "props.cfg", newFrom = "props/*") {
         isGrid = true
-        shapes(collision)
         objectName(PropCfg::name)
-        stillImage(PropCfg::imagePath)
-        hide(PropCfg::imagePath)
+
+        imagePath(PropCfg::imagePath)
         size(PropCfg::size)
+
+        shapes(collision)
+
+        hide(PropCfg::imagePath)
     }
 }

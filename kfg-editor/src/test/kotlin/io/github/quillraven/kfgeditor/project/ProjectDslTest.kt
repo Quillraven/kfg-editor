@@ -44,18 +44,18 @@ class ProjectDslTest {
             rect(Unit1::body)
             rect(Thing::body)
         }
-        category<Unit1>("Units", "unit/*.cfg", newFromFolder = "**") {
+        category<Unit1>("Units", "unit/*.cfg", newFrom = "**") {
             shapes(body)
+            imagePath(Unit1::folder)
             animations(Unit1::steps) {
-                folder(Unit1::folder)
                 image { it.image }
                 duration(Step::time)
                 newFrame { Step(it, 0.1f) }
             }
         }
-        category<Thing>("Things", "thing.cfg", newFromImage = "things/*") {
+        category<Thing>("Things", "thing.cfg", newFrom = "things/*") {
             shapes(body)
-            stillImage(Thing::image)
+            imagePath(Thing::image)
             objectName { it.image }
         }
     }
@@ -99,7 +99,6 @@ class ProjectDslTest {
         assertEquals("""{"folder":"hero"}""", create("hero/idle_1")?.json.toString())
         assertNull(create("hero/idle_2"))
         assertNull(create("hero/walk_attack_0"))
-        assertNull(create("idle_0"))
     }
 
     @Test
@@ -115,9 +114,9 @@ class ProjectDslTest {
     fun `fields are enough to create frames and objects and to fill in the size`() {
         val dir = createTempDirectory().toFile()
         val auto = kfgProject("Auto", dir.path, dir.path, pixelsPerUnit = 1f) {
-            category<Auto>("Autos", "*.cfg", newFromFolder = "*") {
+            category<Auto>("Autos", "*.cfg", newFrom = "*") {
+                imagePath(Auto::folder)
                 animations(Auto::steps) {
-                    folder(Auto::folder)
                     image(Step::image)
                     duration(Step::time, default = 0.5f)
                 }
@@ -139,10 +138,9 @@ class ProjectDslTest {
     @Test
     fun `new objects can start from single images and from folders`() {
         val project = kfgProject("Test", dir.path, dir.path, pixelsPerUnit = 1f) {
-            category<Unit1>("Units", "units.cfg", newFromFolder = "props/*", newFromImage = "props/*") {
-                stillImage(Unit1::folder)
+            category<Unit1>("Units", "units.cfg", newFrom = "props/*") {
+                imagePath(Unit1::folder)
                 animations(Unit1::steps) {
-                    folder(Unit1::folder)
                     image(Step::image)
                     duration(Step::time)
                 }
@@ -163,10 +161,27 @@ class ProjectDslTest {
     }
 
     @Test
+    fun `the image path can follow the animations`() {
+        val project = kfgProject("Test", dir.path, dir.path, pixelsPerUnit = 1f) {
+            category<Unit1>("Units", "*.cfg") {
+                animations(Unit1::steps) {
+                    image(Step::image)
+                    duration(Step::time)
+                }
+                imagePath(Unit1::folder)
+            }
+        }
+
+        @Suppress("UNCHECKED_CAST")
+        val animations = assertNotNull((project.categories.single() as Category<Unit1>).animations)
+        assertNotNull(animations.newFrame(Unit1("hero"), "hero/idle_0"))
+    }
+
+    @Test
     fun `the images of new objects need a field`() {
         assertFailsWith<IllegalArgumentException> {
             kfgProject("Test", dir.path, dir.path, pixelsPerUnit = 1f) {
-                category<Thing>("Things", "*.cfg", newFromImage = "*") { stillImage { it.image } }
+                category<Thing>("Things", "*.cfg", newFrom = "*") { imagePath { it.image } }
             }
         }
     }
@@ -175,8 +190,8 @@ class ProjectDslTest {
     fun `the file of a new object follows from the pattern of the category`() {
         fun fileOf(pattern: String, more: CategoryBuilder<Thing>.() -> Unit = {}): String? {
             val project = kfgProject("Test", dir.path, dir.path, pixelsPerUnit = 1f) {
-                category<Thing>("Things", pattern, newFromImage = "*") {
-                    stillImage(Thing::image)
+                category<Thing>("Things", pattern, newFrom = "*") {
+                    imagePath(Thing::image)
                     more()
                 }
             }
