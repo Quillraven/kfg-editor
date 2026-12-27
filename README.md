@@ -168,7 +168,7 @@ import io.github.quillraven.kfgeditor.project.kfgProject
 import io.github.quillraven.kfgeditor.ui.runKfgEditor
 import kotlinx.serialization.Serializable
 
-enum class Clip { IDLE }
+enum class AnimationType { IDLE }
 
 @Serializable
 data class Box(val x: Float, val y: Float, val width: Float, val height: Float)
@@ -177,7 +177,7 @@ data class Box(val x: Float, val y: Float, val width: Float, val height: Float)
 data class Frame(val image: String, val duration: Float, val hitboxes: List<Box> = emptyList())
 
 @Serializable
-data class Hero(val life: Int = 1, val collisionBox: Box? = null, val clips: Map<Clip, List<Frame>>)
+data class Hero(val life: Int = 1, val collisionBox: Box? = null, val animations: Map<AnimationType, List<Frame>>)
 
 fun main() {
     val project = kfgProject("My game", cfgDir = "../assets/cfg", spriteDir = "../assets/sprite", pixelsPerUnit = 16f) {
@@ -186,7 +186,7 @@ fun main() {
 
         category<Hero>("Heroes", "hero.cfg") {
             shapes(hitbox, collision)
-            animations(Hero::clips) {
+            animations(Hero::animations) {
                 folder { "hero" }
                 image(Frame::image)
                 duration(Frame::duration)
@@ -202,7 +202,7 @@ fun main() {
 **4. Add `assets/cfg/hero.cfg`** and at least the image `assets/sprite/hero/idle_0.png`:
 
 ```json
-{ "clips": { "IDLE": [{ "image": "idle_0", "duration": 0.1 }] } }
+{ "animations": { "IDLE": [{ "image": "idle_0", "duration": 0.1 }] } }
 ```
 
 **5. Run it** with `./gradlew :editor:run`. `Ctrl+S` saves.
@@ -243,7 +243,7 @@ The demos in [`demo/src`](demo/src/main/kotlin/io/github/quillraven/kfgeditor/de
 A frame is one image with a duration. Name the fields that hold them, and the editor reads and writes them:
 
 ```kotlin
-animations(CharacterCfg::clips) {
+animations(CharacterCfg::animations) {
     folder(CharacterCfg::atlasKey)  // the images of a character, e.g. sprite/fox/
     image(FrameCfg::image)          // the image of a frame, e.g. sprite/fox/run_0.png
     duration(FrameCfg::duration)    // in seconds

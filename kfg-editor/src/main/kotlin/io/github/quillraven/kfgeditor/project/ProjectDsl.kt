@@ -223,7 +223,7 @@ public class CategoryBuilder<T : Any> @PublishedApi internal constructor(
     /**
      * The animations in [field]. Each frame of class [F] is one image with a duration, as described in [build]:
      * ```
-     * animations(CharacterCfg::clips) {
+     * animations(CharacterCfg::animations) {
      *     folder(CharacterCfg::atlasKey)  // the images of a character, e.g. fox/
      *     image(FrameCfg::image)          // the image of a frame, e.g. fox/run_0.png
      *     duration(FrameCfg::duration)    // in seconds

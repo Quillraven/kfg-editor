@@ -7,7 +7,7 @@ import kotlinx.serialization.Serializable
 // The config classes of the platformer demo: a side view without directions. A game reads its .cfg files with exactly
 // these classes. All sizes and distances are in units, see pixelsPerUnit in FoxEditor.kt.
 
-enum class Clip { IDLE, RUN, JUMP, FALL, HURT }
+enum class AnimationType { IDLE, RUN, JUMP, FALL, HURT }
 
 /** One image of an animation: the file `<atlasKey>/<image>.png` of its object, shown for [duration] seconds. */
 @Serializable
@@ -31,7 +31,7 @@ data class CharacterCfg(
     val maxSpeed: Float = 0f,
     val jumpImpulse: Float = 0f,
     val proximityRange: Float = 0f,
-    val clips: Map<Clip, List<FrameCfg>> = emptyMap(),
+    val animations: Map<AnimationType, List<FrameCfg>> = emptyMap(),
 )
 
 /** Something to collect, with its images in the folder [atlasKey]. It heals by [healing] life and adds [score] points. */
@@ -43,7 +43,7 @@ data class ItemCfg(
     val collisionBox: RectCfg? = null,
     val healing: Int = 0,
     val score: Int = 0,
-    val clips: Map<Clip, List<FrameCfg>> = emptyMap(),
+    val animations: Map<AnimationType, List<FrameCfg>> = emptyMap(),
 )
 
 /** A decoration without animations. Here, [atlasKey] is a single image and not a folder. */

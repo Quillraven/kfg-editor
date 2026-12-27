@@ -29,7 +29,7 @@ fun foxProject(): KfgProject = kfgProject(
 
     category<CharacterCfg>("Characters", "character/*.cfg") {
         shapes(hitbox, collision)
-        animations(CharacterCfg::clips) {
+        animations(CharacterCfg::animations) {
             folder(CharacterCfg::atlasKey)
             image(FrameCfg::image)
             duration(FrameCfg::duration)
@@ -50,11 +50,11 @@ fun foxProject(): KfgProject = kfgProject(
         isGrid = true
         shapes(collision)
         objectName(ItemCfg::name)
-        animations(ItemCfg::clips) {
+        animations(ItemCfg::animations) {
             folder(ItemCfg::atlasKey)
             image(FrameCfg::image)
             duration(FrameCfg::duration)
-            types(Clip.IDLE) // items only idle, so the other clips are not offered
+            types(AnimationType.IDLE) // items only idle, so the other animations are not offered
         }
         newObject("items.cfg", folders = "items/*")
         group("Reward") {
