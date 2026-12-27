@@ -3,6 +3,7 @@ package io.github.quillraven.kfgeditor.project
 import androidx.compose.ui.graphics.Color
 import io.github.quillraven.kfgeditor.config.shape
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
 import kotlin.io.path.createTempDirectory
 import kotlin.io.path.createTempDirectory
 import kotlin.test.Test
@@ -97,7 +98,7 @@ class ProjectDslTest {
         fun create(sprite: String) = assertNotNull(units.newObject).invoke("bob", sprite, sprites)
 
         assertEquals("unit/bob.cfg", create("hero/idle_1")?.file)
-        assertEquals("hero", create("hero/idle_1")?.value?.folder)
+        assertEquals("""{"folder":"hero"}""", create("hero/idle_1")?.json.toString())
         assertNull(create("hero/idle_2"))
         assertNull(create("hero/walk_attack_0"))
         assertNull(create("idle_0"))
@@ -125,7 +126,7 @@ class ProjectDslTest {
     fun `a still object is offered by the images of its pattern`() {
         fun create(sprite: String) = assertNotNull(things.newObject).invoke("", sprite, emptyList())
 
-        assertEquals("things/rock", create("things/rock")?.value?.image)
+        assertEquals("""{"image":"things/rock"}""", create("things/rock")?.json.toString())
         assertNull(create("things/big/rock"))
         assertNull(create("hero/idle_1"))
     }
@@ -148,7 +149,7 @@ class ProjectDslTest {
         @Suppress("UNCHECKED_CAST")
         val category = auto.categories.single() as Category<Auto>
         val created = assertNotNull(category.newObject).invoke("bob", "hero/idle_0", listOf("hero/idle_0"))
-        val value = assertNotNull(created).value
+        val value = Json.decodeFromJsonElement(category.serializer, assertNotNull(created).json)
         val frame = assertNotNull(category.animations).newFrame(value, "hero/idle_1")
 
         assertEquals("hero", value.folder)

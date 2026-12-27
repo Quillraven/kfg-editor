@@ -9,6 +9,7 @@ import kotlinx.serialization.descriptors.elementDescriptors
 import kotlinx.serialization.descriptors.elementNames
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlin.reflect.KProperty1
 
 /** The properties of an object that a category groups under a [name]; [isOther] for the ones that it does not group. */
@@ -16,7 +17,7 @@ internal class PropertyGroup(val name: String, val isOther: Boolean, val propert
 
 /**
  * The [value] of a config field of the class [type], or of the entry [name] of a map field. If the file does not have
- * it, it is the default value and not [isSet].
+ * it, it is the default value and not [isSet]. A field without a default value [isRequired], unless it can be null.
  */
 internal class Property(
     val name: String,
@@ -25,6 +26,7 @@ internal class Property(
     val isSet: Boolean,
     val path: PropertyPath,
     val options: List<String>?,
+    val isRequired: Boolean,
 )
 
 /** A config [field], or a single [key] of a map with an enum as key. */
@@ -59,8 +61,20 @@ internal class PropertyLayout(
             isSet = valueIn(fileJson) != null,
             path = this,
             options = options[field],
+            isRequired = key == null && owner.isRequired(field),
         )
     }
+
+    /**
+     * Values for the required fields that the [json] of an object does not have, so that the config class can be created
+     * before the user enters them. Only fields that the user can enter get one.
+     */
+    fun placeholders(json: JsonObject): JsonObject = JsonObject(
+        (groups.values.flatten() + others)
+            .filter { it.key == null && it.field !in json && owner.isRequired(it.field) }
+            .filter { owner.fieldType(it.field).isEnterable }
+            .associate { it.field to owner.fieldType(it.field).placeholder() },
+    )
 }
 
 /**
@@ -84,6 +98,24 @@ public class GroupBuilder<T> internal constructor(private val owner: SerialDescr
     public fun <K : Enum<K>> keys(map: KProperty1<T, Map<K, *>>, vararg keys: K) {
         paths += owner.pathsOf(map.name, keys.asList())
     }
+}
+
+private fun SerialDescriptor.isRequired(field: String): Boolean =
+    !isElementOptional(getElementIndex(field)) && !fieldType(field).isNullable
+
+/** Whether the user can enter a value of this type into a single field. */
+internal val SerialDescriptor.isEnterable: Boolean
+    get() = !isNullable && when (kind) {
+        PrimitiveKind.STRING, PrimitiveKind.BOOLEAN, SerialKind.ENUM -> true
+        PrimitiveKind.INT, PrimitiveKind.LONG, PrimitiveKind.FLOAT, PrimitiveKind.DOUBLE -> true
+        else -> false
+    }
+
+private fun SerialDescriptor.placeholder(): JsonPrimitive = when (kind) {
+    PrimitiveKind.STRING -> JsonPrimitive("")
+    PrimitiveKind.BOOLEAN -> JsonPrimitive(false)
+    SerialKind.ENUM -> JsonPrimitive(getElementName(0))
+    else -> JsonPrimitive(1)
 }
 
 internal fun SerialDescriptor.allPaths(): List<PropertyPath> = elementNames.flatMap(::pathsOf)

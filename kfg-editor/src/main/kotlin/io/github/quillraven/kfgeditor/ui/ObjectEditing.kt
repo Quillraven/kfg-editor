@@ -12,6 +12,7 @@ import io.github.quillraven.kfgeditor.config.Shape
 import io.github.quillraven.kfgeditor.config.ShapeField
 import io.github.quillraven.kfgeditor.config.ShapeId
 import io.github.quillraven.kfgeditor.config.ShapeRole
+import io.github.quillraven.kfgeditor.config.decode
 import io.github.quillraven.kfgeditor.config.derive
 import io.github.quillraven.kfgeditor.config.framesByDirection
 import io.github.quillraven.kfgeditor.config.read
@@ -49,6 +50,10 @@ internal class ObjectEditing(private val state: EditorState) {
     val history = EditHistory()
     val hasChanges: Boolean
         get() = state.loaded.objects.any { it.isChanged } || state.loaded.removed.isNotEmpty()
+
+    /** Whether there is something to save and no required value is missing. */
+    val canSave: Boolean
+        get() = hasChanges && state.loaded.objects.all { it.content.missing.isEmpty() }
 
     var error by mutableStateOf<String?>(null)
         private set
@@ -374,10 +379,11 @@ internal class ObjectEditing(private val state: EditorState) {
     private fun <T : Any> Category<T>.tryNewObject(name: String, sprite: String): Pair<File, ObjectContent>? {
         val created = newObject?.invoke(name, sprite, state.spriteNames) ?: return null
         val file = state.project.cfgDir.resolve(created.file)
-        var json = Json.encodeToJsonElement(serializer, created.value) as JsonObject
+        var json = created.json
         nameField?.let { json = JsonObject(json + (it to JsonPrimitive(name))) }
+        val value = decode(json)
         animations?.types.orEmpty().forEach { type ->
-            val frames = framesFromImages(created.value, type)
+            val frames = framesFromImages(value, type)
             if (frames.isNotEmpty()) json = withAnimation(json, type, frames)
         }
 
@@ -388,7 +394,8 @@ internal class ObjectEditing(private val state: EditorState) {
         } catch (_: IllegalArgumentException) {
             return file to content
         }
-        return file to read(file, Json.encodeToJsonElement(serializer, derived))
+        val derivedJson = Json.encodeToJsonElement(serializer, derived) as JsonObject
+        return file to read(file, JsonObject(derivedJson - content.missing))
     }
 
     private fun Category<*>.fileProblem(file: File): String? {

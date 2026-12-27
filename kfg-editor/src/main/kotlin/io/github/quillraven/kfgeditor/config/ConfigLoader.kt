@@ -87,12 +87,14 @@ private fun <T : Any> Category<T>.readFile(file: File): List<EditorObject> {
 
 /**
  * The content of an object of the [file] with this [source] json. Its [ObjectContent.json] is the one that saving
- * writes, without default values. Fails with an [IllegalArgumentException] if the config class cannot have it.
+ * writes, without default values. Required values that the user can enter may be [missing][ObjectContent.missing].
+ * Otherwise, it fails with an [IllegalArgumentException] if the config class cannot have it.
  */
 internal fun <T : Any> Category<T>.read(file: File, source: JsonElement): ObjectContent {
-    val value = Json.decodeFromJsonElement(serializer, source)
-    val json = Json.encodeToJsonElement(serializer, value) as JsonObject
-    val fullJson = jsonWithDefaults.encodeToJsonElement(serializer, value) as JsonObject
+    val missing = (source as? JsonObject)?.let(properties::placeholders)?.keys.orEmpty()
+    val value = decode(source)
+    val json = JsonObject(Json.encodeToJsonElement(serializer, value) as JsonObject - missing)
+    val fullJson = JsonObject(jsonWithDefaults.encodeToJsonElement(serializer, value) as JsonObject - missing)
     val frames = animations?.read(value, json, shapeRoles).orEmpty()
     val sprite = frames.values.flatMap { it.values }.flatten().firstOrNull()?.sprite
         ?: requireNotNull(stillSpriteOf?.invoke(value)) { "An object has neither an animation nor a still sprite" }
@@ -104,7 +106,14 @@ internal fun <T : Any> Category<T>.read(file: File, source: JsonElement): Object
         animations = frames,
         shapes = shapeRoles.flatMap { it.readShapes(json, serializer.descriptor, isFrameShape = false) },
         propertyGroups = properties.read(json, fullJson),
+        missing = missing,
     )
+}
+
+/** The value of this [json], with placeholders for required values that the user still has to enter. */
+internal fun <T : Any> Category<T>.decode(json: JsonElement): T {
+    val complete = if (json is JsonObject) JsonObject(properties.placeholders(json) + json) else json
+    return Json.decodeFromJsonElement(serializer, complete)
 }
 
 private val jsonWithDefaults = Json { encodeDefaults = true }

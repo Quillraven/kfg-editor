@@ -10,8 +10,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.material3.TriStateCheckbox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
@@ -19,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.github.quillraven.kfgeditor.config.EditorObject
@@ -64,6 +67,9 @@ private fun GroupHeader(group: PropertyGroup, isOpen: Boolean, onClick: () -> Un
     ) {
         Text(group.name, fontWeight = FontWeight.SemiBold)
         Spacer(Modifier.weight(1f))
+        // also shown while the group is closed, so that nobody has to search for it
+        val missing = group.properties.count { it.isRequired && !it.isSet }
+        if (missing > 0) Text("$missing required", color = EditorTheme.colors.error)
         MutedText("${group.properties.count { it.isSet }} of ${group.properties.size} set")
         Icon(
             imageVector = EditorIcons.expand,
@@ -82,7 +88,7 @@ private fun PropertyRow(state: EditorState, property: Property) {
         return
     }
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-        MutedText(name.toLabel(), Modifier.weight(1f))
+        MutedText(property.label, Modifier.weight(1f))
         ValueEditor(
             onFocusChange = { state.isTyping = it },
             description = name.toLabel(),
@@ -92,13 +98,19 @@ private fun PropertyRow(state: EditorState, property: Property) {
             onChange = { value, mergeKey -> state.editing.setProperty(property, value, mergeKey) },
             modifier = Modifier.weight(1f),
             isMuted = !property.isSet,
+            isRequired = property.isRequired,
         )
     }
 }
 
+/** The name of the property for a reader, with a star if it is required. */
+private val Property.label: String
+    get() = if (isRequired) "${name.toLabel()} *" else name.toLabel()
+
 /**
  * The editor for a single [value] of the config class [type]: a checkbox, a menu for enums and [options], or a text
- * field. [onChange] gets null to unset the value. Other types are only shown.
+ * field. [onChange] gets null to unset the value. Other types are only shown. A field that [isRequired] is marked while
+ * it is empty.
  */
 @Composable
 private fun ValueEditor(
@@ -110,10 +122,26 @@ private fun ValueEditor(
     onFocusChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
     isMuted: Boolean = false,
+    isRequired: Boolean = false,
 ) {
     val content = (value as? JsonPrimitive)?.takeIf { it !is JsonNull }?.content
     val choices = if (type.kind == SerialKind.ENUM) type.elementNames.toList() else options
     when {
+        // an empty checkbox would look like a "no"
+        type.kind == PrimitiveKind.BOOLEAN && isRequired && content == null -> Row(
+            modifier = modifier,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            TriStateCheckbox(
+                state = ToggleableState.Indeterminate,
+                onClick = { onChange(JsonPrimitive(true), null) },
+                modifier = Modifier.size(24.dp).semantics { contentDescription = description },
+                colors = CheckboxDefaults.colors(checkedColor = EditorTheme.colors.error),
+            )
+            Text(REQUIRED, color = EditorTheme.colors.error)
+        }
+
         type.kind == PrimitiveKind.BOOLEAN -> Box(modifier) {
             Checkbox(
                 checked = content == "true",
@@ -123,12 +151,13 @@ private fun ValueEditor(
         }
 
         choices != null -> EditorDropdown(
-            text = value.toText(type),
-            choices = listOf(null) + choices,
+            text = if (isRequired && content == null) REQUIRED else value.toText(type),
+            choices = if (isRequired) choices else listOf(null) + choices,
             label = { choice -> if (choice == null) "–" else JsonPrimitive(choice).toText(type) },
             onChoose = { choice -> onChange(choice?.let(::JsonPrimitive), null) },
             modifier = modifier,
             isMuted = isMuted,
+            isMissing = isRequired && content == null,
         )
 
         type.kind is PrimitiveKind -> EditorTextField(
@@ -145,6 +174,7 @@ private fun ValueEditor(
             modifier = modifier,
             isMuted = isMuted,
             input = type.textInput,
+            isRequired = isRequired,
         )
 
         else -> Text(value.toText(type), modifier, color = EditorTheme.colors.muted)

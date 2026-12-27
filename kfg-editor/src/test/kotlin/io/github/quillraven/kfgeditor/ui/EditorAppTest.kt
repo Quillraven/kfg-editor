@@ -84,6 +84,9 @@ private data class SlimeCfg(val box: Box2, val level: Int, val clips: Map<Move, 
 @Serializable
 private data class ItemCfg(val image: String)
 
+@Serializable
+private data class GemCfg(val image: String, val life: Int, val isRare: Boolean)
+
 /**
  * Drives the whole UI with mouse and keyboard, so that an update of Compose or a change of the code cannot break what
  * the user does without a test noticing it.
@@ -138,6 +141,10 @@ class EditorAppTest {
         }
         category<ItemCfg>("Tools", "tool-*.cfg") {
             stillImage { it.image }
+        }
+        category<GemCfg>("Gems", "*.new") {
+            stillImage(GemCfg::image)
+            newObject("{name}.new", images = "*")
         }
     }
 
@@ -209,7 +216,7 @@ class EditorAppTest {
         onNodeWithText("Frame 1 of 2").assertIsDisplayed()
         onNodeWithText("300 ms in total").assertIsDisplayed()
         onNodeWithText("Whole object").assertIsDisplayed()
-        onNodeWithText("Level").assertIsDisplayed()
+        onNodeWithText("Level *").assertIsDisplayed()
         onNodeWithText("7").assertIsDisplayed()
     }
 
@@ -376,6 +383,50 @@ class EditorAppTest {
 
         assertFalse(state.editing.hasChanges)
         assertTrue("\"level\": 12" in dir.resolve("slime.cfg").readText())
+    }
+
+    @Test
+    fun `an emptied required property is marked and prevents saving`() = editorTest { state ->
+        onNodeWithContentDescription("Level").performTextReplacement("")
+        waitForIdle()
+
+        onNodeWithText("Required", useUnmergedTree = true).assertIsDisplayed()
+        onNodeWithText("1 required").assertIsDisplayed()
+        onNodeWithText("Save").assertIsNotEnabled()
+        assertFalse(state.editing.save())
+        assertTrue("\"level\": 7" in dir.resolve("slime.cfg").readText())
+
+        onNodeWithText("Undo").performClick()
+        onNodeWithContentDescription("Level").assertTextEquals("7")
+    }
+
+    @Test
+    fun `a new object is saved once its required values are entered`() = editorTest { state ->
+        val file = dir.resolve("gem.new")
+        assertNull(state.editing.createObject(state.project.categories.last(), "gem", "slime"))
+        state.toggleGroup(assertNotNull(state.selected).propertyGroups.single())
+        waitForIdle()
+        assertEquals("""{"image":"slime"}""", state.selected?.content?.json.toString())
+        assertEquals(listOf("'life' is required", "'isRare' is required"), state.objectProblems.map { it.second })
+
+        onNodeWithContentDescription("Life").performTextInput("3")
+        waitForIdle()
+        onNodeWithText("Save").assertIsNotEnabled()
+        onNodeWithContentDescription("Is rare").performClick()
+        waitForIdle()
+        onNodeWithText("Save").assertIsEnabled().performClick()
+
+        assertEquals(emptyList(), state.objectProblems)
+        assertEquals("""{"image":"slime","life":3,"isRare":true}""", file.readText().filterNot(Char::isWhitespace))
+    }
+
+    @Test
+    fun `a file without a required value is loaded and listed as a problem`() {
+        dir.resolve("gem.new").writeText("""{ "image": "slime", "isRare": false }""")
+        editorTest { state ->
+            assertEquals(listOf("'life' is required"), state.objectProblems.map { it.second })
+            assertFalse(state.editing.hasChanges)
+        }
     }
 
     @Test

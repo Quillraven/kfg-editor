@@ -29,11 +29,14 @@ fun foxProject(): KfgProject = kfgProject(
 
     category<CharacterCfg>("Characters", "character/*.cfg") {
         shapes(hitbox, collision)
+        // Which fields the timeline reads and writes. A frame shows the file sprite/<atlasKey>/<image>.png.
         animations(CharacterCfg::animations) {
             folder(CharacterCfg::atlasKey)
             image(FrameCfg::image)
             duration(FrameCfg::duration)
         }
+        // Creates a character from a folder of images: atlasKey is the folder, size comes from the image, and files like
+        // run_0.png, run_1.png become the animation RUN. Fields without a default value (life) are red until they are entered.
         // only top-level folders like fox/, so that the ones in items/ are not offered as characters
         newObject("character/{name}.cfg", folders = "*")
         group("General") { +CharacterCfg::life }
@@ -42,7 +45,7 @@ fun foxProject(): KfgProject = kfgProject(
             +CharacterCfg::jumpImpulse
         }
         group("AI") { +CharacterCfg::proximityRange }
-        hide(CharacterCfg::atlasKey)
+        hide(CharacterCfg::atlasKey) // set by newObject and not meant to be edited; hiding only affects the panel
         size(CharacterCfg::size)
     }
 

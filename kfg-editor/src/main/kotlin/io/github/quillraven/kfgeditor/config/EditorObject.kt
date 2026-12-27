@@ -59,6 +59,8 @@ internal class ObjectContent(
     val animations: AnimationFrames<Frame>,
     val shapes: List<Shape>,
     val propertyGroups: List<PropertyGroup>,
+    /** The required fields that the user still has to enter. [value] has placeholders for them and [json] nothing. */
+    val missing: Set<String>,
 ) {
     val roles: Set<ShapeRole> =
         (animations.values.flatMap { it.values }.flatten().flatMap { it.shapes } + shapes).map { it.role }.toSet()

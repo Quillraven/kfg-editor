@@ -252,7 +252,20 @@ size(CharacterCfg::size)            // filled in from the image and pixelsPerUni
 newObject("character/{name}.cfg")   // a new character for a folder of images
 ```
 
-Adding frames and objects this way needs default values for all other fields of their classes, except `size`.
+`newObject` fills in `folder` and `size` (and the field of `objectName`), and creates every animation whose images follow
+the naming rule `{type}_{frame}`: `run_0.png` and `run_1.png` become the animation `RUN`. The case does not matter.
+
+### Required fields
+
+A field of a config class without a default value is required and has a `*` in the property panel. While it is empty, it
+is marked in red, listed as a problem, and nothing can be saved. This is how a new object starts, and also an object
+whose file does not have the value, e.g. after you added a field to its class.
+
+That works for texts, numbers, booleans and enums that are not hidden. Any other required field needs a default value if
+the category uses `newObject(file)`, or a `newObject(file) { folder -> }` that sets it. A file without it is not loaded
+and listed as a problem.
+
+A frame class needs default values for all fields except the image and duration, so that the editor can add frames.
 
 If a file name is built from several fields, say how to build it and how to take it apart:
 

@@ -5,6 +5,7 @@ import io.github.quillraven.kfgeditor.config.Bounds
 import io.github.quillraven.kfgeditor.config.PropertyLayout
 import io.github.quillraven.kfgeditor.config.ShapeRole
 import kotlinx.serialization.KSerializer
+import kotlinx.serialization.json.JsonObject
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 import javax.imageio.ImageIO
@@ -73,7 +74,7 @@ internal class Category<T : Any>(
     val stillSpriteOf: ((T) -> String)?,
     val derivations: List<(T, SpriteSize?) -> T>,
     val checks: List<(T) -> String?>,
-    val newObject: ((name: String, sprite: String, sprites: List<String>) -> NewObject<T>?)?,
+    val newObject: ((name: String, sprite: String, sprites: List<String>) -> NewObject?)?,
 ) {
     /** Whether the object name is the one of its file, so that a new object needs one. */
     val isNamedByFile: Boolean
@@ -84,4 +85,5 @@ internal class Category<T : Any>(
         get() = isNamedByFile || nameField != null
 }
 
-internal class NewObject<T>(val file: String, val value: T)
+/** The [json] of a new object for the [file]. It can lack required values, which the user enters. */
+internal class NewObject(val file: String, val json: JsonObject)

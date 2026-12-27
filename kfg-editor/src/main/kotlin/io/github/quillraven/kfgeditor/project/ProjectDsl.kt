@@ -9,6 +9,7 @@ import io.github.quillraven.kfgeditor.config.ShapeRole
 import io.github.quillraven.kfgeditor.config.allPaths
 import io.github.quillraven.kfgeditor.config.fieldType
 import io.github.quillraven.kfgeditor.config.files
+import io.github.quillraven.kfgeditor.config.isEnterable
 import io.github.quillraven.kfgeditor.config.pathsOf
 import io.github.quillraven.kfgeditor.config.serialName
 import kotlinx.serialization.KSerializer
@@ -92,7 +93,7 @@ public class KfgProjectBuilder internal constructor() {
     }
 }
 
-private typealias ObjectRule<T> = (name: String, sprite: String, sprites: List<String>) -> NewObject<T>?
+private typealias ObjectRule = (name: String, sprite: String, sprites: List<String>) -> NewObject?
 
 /** Builder of a [Category] with config class [T], see [KfgProjectBuilder.category]. */
 @KfgDsl
@@ -113,7 +114,7 @@ public class CategoryBuilder<T : Any> @PublishedApi internal constructor(
     private val derivations = mutableListOf<(T, SpriteSize?) -> T>()
     private val checks = mutableListOf<(T) -> String?>()
     // built at the end, because some need fields of the whole category
-    private val rules = mutableListOf<() -> ObjectRule<T>>()
+    private val rules = mutableListOf<() -> ObjectRule>()
     private val options = mutableMapOf<String, List<String>>()
 
     /** Whether the objects are listed as a grid of large sprites by default. `false` by default. */
@@ -288,7 +289,11 @@ public class CategoryBuilder<T : Any> @PublishedApi internal constructor(
     /**
      * Adds a rule to create an object from images: from a folder of them for an animated object, or from a single image
      * if [images] is set. The folder is written into the field of [AnimationsBuilder.folder], the image into the one of
-     * [stillImage]. All other fields need default values, except the ones of [size] and [objectName].
+     * [stillImage]. The editor also fills in the fields of [size] and [objectName].
+     *
+     * Any other field without a default value is empty at first and marked in the property panel. Saving waits until the
+     * user entered it. That works for texts, numbers, booleans and enums that are not hidden; other fields need a
+     * default value.
      *
      * A rule for folders accepts the first image of a folder: of the first animation type, by direction and then by
      * frame number. Images directly in the sprite folder are left to other rules.
@@ -333,7 +338,7 @@ public class CategoryBuilder<T : Any> @PublishedApi internal constructor(
      * Example: `newObject("effect.cfg") { folder -> if (folder.startsWith("effect/")) EffectCfg(folder) else null }`
      */
     public fun newObject(file: String, create: (folder: String) -> T?) {
-        rules += { folderRule(file, create) }
+        rules += { folderRule(file) { folder -> create(folder)?.toJson() } }
     }
 
     /**
@@ -343,45 +348,46 @@ public class CategoryBuilder<T : Any> @PublishedApi internal constructor(
      * Example: `newObject("props.cfg", images = "prop_*") { image -> PropCfg(atlasKey = image) }`
      */
     public fun newObject(file: String, images: String, create: (image: String) -> T?) {
-        rules += { imageRule(file, images, create) }
+        rules += { imageRule(file, images) { image -> create(image)?.toJson() } }
     }
 
-    private fun folderRule(file: String, create: (folder: String) -> T?): ObjectRule<T> = { name, sprite, sprites ->
+    private fun folderRule(file: String, create: (folder: String) -> JsonObject?): ObjectRule = { name, sprite, sprites ->
         val folder = sprite.substringBeforeLast('/', "")
         val isOffered = folder.isNotEmpty() && animations?.isFirstImage(sprite, sprites) == true
-        val value = if (isOffered) create(folder) else null
-        value?.let { NewObject(file.replace("{name}", name), it) }
+        val json = if (isOffered) create(folder) else null
+        json?.let { NewObject(file.replace("{name}", name), it) }
     }
 
-    private fun imageRule(file: String, images: String, create: (image: String) -> T?): ObjectRule<T> {
+    private fun imageRule(file: String, images: String, create: (image: String) -> JsonObject?): ObjectRule {
         val matcher = globMatcher(images)
         return { name, sprite, _ ->
-            val value = if (matcher.matches(Path(sprite))) create(sprite) else null
-            value?.let { NewObject(file.replace("{name}", name), it) }
+            val json = if (matcher.matches(Path(sprite))) create(sprite) else null
+            json?.let { NewObject(file.replace("{name}", name), it) }
         }
     }
 
     private fun globMatcher(pattern: String): PathMatcher = FileSystems.getDefault().getPathMatcher("glob:$pattern")
 
-    private fun T.with(field: String, value: JsonElement): T {
-        val json = Json.encodeToJsonElement(serializer, this) as JsonObject
-        return Json.decodeFromJsonElement(serializer, JsonObject(json + (field to value)))
-    }
+    private fun T.toJson(): JsonObject = Json.encodeToJsonElement(serializer, this) as JsonObject
+
+    private fun T.with(field: String, value: JsonElement): T =
+        Json.decodeFromJsonElement(serializer, JsonObject(toJson() + (field to value)))
 
     private fun SpriteSize.toJson() =
         JsonObject(mapOf("width" to JsonPrimitive(width), "height" to JsonPrimitive(height)))
 
-    /** An object with only the [value] in its [field], and a size that is derived later. */
-    private fun objectOf(field: String, value: String): T {
+    /** The json of an object with only the [value] in its [field], and a name and size that are filled in later. */
+    private fun objectOf(field: String, value: String): JsonObject {
         val size = sizeField?.let { it to SpriteSize(0f, 0f).toJson() }
         val name = nameField?.let { it to JsonPrimitive("") }
-        val json = JsonObject(listOfNotNull(name, size).toMap() + (field to JsonPrimitive(value)))
-        return Json.decodeFromJsonElement(serializer, json)
+        return JsonObject(listOfNotNull(name, size).toMap() + (field to JsonPrimitive(value)))
     }
 
     private fun checked(field: String?, needed: String): String {
         requireNotNull(field) { "Category '$name' needs $needed for newObject" }
-        val missing = serializer.descriptor.requiredFields() - setOfNotNull(field, sizeField, nameField)
+        val (descriptor) = serializer
+        val missing = (descriptor.requiredFields() - setOfNotNull(field, sizeField, nameField))
+            .filterNot { descriptor.fieldType(it).isEnterable && PropertyPath(it) !in hiddenPaths }
         require(missing.isEmpty()) { "Category '$name' needs default values for $missing for newObject" }
         return field
     }

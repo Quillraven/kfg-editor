@@ -42,10 +42,13 @@ internal enum class TextInput(private val pattern: Regex?) {
     fun allows(text: CharSequence): Boolean = pattern?.matches(text) ?: true
 }
 
+/** Stands in an empty field that needs a value. */
+internal const val REQUIRED = "Required"
+
 /**
  * A text field for the [value]. Every change of the text calls [onChange] with a key that stays the same until the
  * field loses the focus, so that typing is undone at once. A text that [onChange] cannot use is dropped with the focus.
- * Typing that [input] does not allow has no effect.
+ * Typing that [input] does not allow has no effect. A field that [isRequired] is marked as an error while it is empty.
  */
 @Composable
 internal fun EditorTextField(
@@ -57,6 +60,7 @@ internal fun EditorTextField(
     isMuted: Boolean = false,
     input: TextInput = TextInput.ANY,
     isEnabled: Boolean = true,
+    isRequired: Boolean = false,
 ) {
     val field = remember { TextFieldState(value) }
     var isFocused by remember { mutableStateOf(false) }
@@ -91,12 +95,16 @@ internal fun EditorTextField(
         textStyle = TextStyle(color = if (isMuted) colors.muted else colors.text, fontSize = TextSize.body),
         cursorBrush = SolidColor(colors.accent),
         decorator = { content ->
+            val isMissing = isRequired && field.text.isEmpty()
             Box(
                 Modifier
                     .background(EditorTheme.colors.background, CORNERS)
-                    .border(1.dp, EditorTheme.colors.line, CORNERS)
+                    .border(1.dp, if (isMissing) colors.error else colors.line, CORNERS)
                     .padding(horizontal = 7.dp, vertical = 5.dp),
-            ) { content() }
+            ) {
+                if (isMissing) Text(REQUIRED, color = colors.error, maxLines = 1)
+                content()
+            }
         },
     )
 }
@@ -109,11 +117,14 @@ internal fun <T> EditorDropdown(
     onChoose: (T) -> Unit,
     modifier: Modifier = Modifier,
     isMuted: Boolean = false,
+    isMissing: Boolean = false,
 ) {
     var isOpen by remember { mutableStateOf(false) }
+    val (colors) = EditorTheme
+    val textColor = if (isMissing) colors.error else if (isMuted) colors.muted else colors.text
     Box(modifier) {
         EditorButton(onClick = { isOpen = true }, Modifier.fillMaxWidth()) {
-            Text(text, color = if (isMuted) EditorTheme.colors.muted else EditorTheme.colors.text, maxLines = 1)
+            Text(text, color = textColor, maxLines = 1)
             Icon(EditorIcons.expand, contentDescription = null, tint = EditorTheme.colors.muted)
         }
         DropdownMenu(isOpen, onDismissRequest = { isOpen = false }) {

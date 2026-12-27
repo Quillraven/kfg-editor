@@ -109,7 +109,7 @@ private fun Header(state: EditorState, settings: EditorSettings) {
         Problems(state)
         EditorButton(onClick = state.editing::undo, isEnabled = state.editing.history.canUndo) { Text("Undo") }
         EditorButton(onClick = state.editing::redo, isEnabled = state.editing.history.canRedo) { Text("Redo") }
-        EditorButton(onClick = { state.editing.save() }, isEnabled = state.editing.hasChanges) { Text("Save") }
+        EditorButton(onClick = { state.editing.save() }, isEnabled = state.editing.canSave) { Text("Save") }
         when {
             settings.isDarkTheme -> EditorIconButton(EditorIcons.lightTheme, "Light theme", settings::toggleTheme)
             else -> EditorIconButton(EditorIcons.darkTheme, "Dark theme", settings::toggleTheme)

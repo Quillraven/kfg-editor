@@ -20,6 +20,7 @@ data class FrameCfg(
 /**
  * The player or an enemy with its images in the folder [atlasKey].
  *
+ * [life] has no default value, so the editor marks it in a new character until it is entered.
  * [maxSpeed] and [jumpImpulse] are in units per second. An enemy notices the player within [proximityRange] units.
  */
 @Serializable
@@ -27,7 +28,7 @@ data class CharacterCfg(
     val atlasKey: String,
     val size: SizeCfg,
     val collisionBox: RectCfg? = null,
-    val life: Int = 1,
+    val life: Int,
     val maxSpeed: Float = 0f,
     val jumpImpulse: Float = 0f,
     val proximityRange: Float = 0f,
