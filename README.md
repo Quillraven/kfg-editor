@@ -84,7 +84,7 @@ kfgProject("Slime demo", cfgDir, SPRITE_DIR, PIXELS_PER_UNIT) {
 The loot table needs no UI code: the editor builds the form from the fields of `LootDrop`, with a menu for the enum
 `Item`. An object that breaks the rule in `check` is listed as a problem.
 
-The "Props" tab, the derived sprite size and the creation of new objects and frames are left out here. See
+The "Props" tab, the derived values and the creation of new objects and frames are left out here. See
 [`SlimeEditor.kt`](demo/src/main/kotlin/io/github/quillraven/kfgeditor/demo/slime/SlimeEditor.kt) for the full code, or
 [Use it in your game](#use-it-in-your-game) for a minimal example to start with.
 
@@ -232,7 +232,7 @@ and other view settings between starts.
 | `size(field)`                                 | The size of the object's image in config units, filled in by the editor.                                                                            |
 | `hide(...)`                                   | Properties that are never shown.                                                                                                                    |
 | `options(field, listOf(...))`                 | The choices of a text field or a list of texts.                                                                                                     |
-| `derive { value, size -> }`                   | Values that follow from others, updated on save. `size` is the size of the object's image.                                                          |
+| `derive(field) { value, size -> }`            | A value that follows from others, shown read-only and written on save. `size` is the size of the object's image. `hide = true` hides it.            |
 | `check { value -> }`                          | A rule of your game; returns the problem or `null`.                                                                                                 |
 | `isGrid = true`                               | Lists the objects as a grid of large images by default.                                                                                             |
 | `badgeRole = shape`                           | Marks the objects in the list that have this shape, one of `shapes(...)`.                                                                           |

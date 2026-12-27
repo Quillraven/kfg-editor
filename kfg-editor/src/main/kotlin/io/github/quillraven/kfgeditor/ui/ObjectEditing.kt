@@ -355,7 +355,9 @@ internal class ObjectEditing(private val state: EditorState) {
             return file to content
         }
         val derivedJson = Json.encodeToJsonElement(serializer, derived) as JsonObject
-        return file to read(file, JsonObject(derivedJson - content.missing))
+        // what is derived from placeholders is no real value
+        val unknown = if (content.missing.isEmpty()) emptySet() else content.missing + properties.derivedFields
+        return file to read(file, JsonObject(derivedJson - unknown))
     }
 
     fun duplicateFrame() {

@@ -15,11 +15,10 @@ internal fun <T : Any> Category<T>.problemsOf(
     if (content.missing.isNotEmpty()) return missing + content.missing.map { "'$it' is required" }
 
     val value = valueOf(content)
-    val underivable = try {
+    val derived = try {
         derive(value, size)
-        null
     } catch (e: IllegalArgumentException) {
-        e.message
+        return missing + listOfNotNull(e.message) + checks.mapNotNull { it(value) }
     }
-    return missing + listOfNotNull(underivable) + checks.mapNotNull { it(value) }
+    return missing + checks.mapNotNull { it(derived) }
 }

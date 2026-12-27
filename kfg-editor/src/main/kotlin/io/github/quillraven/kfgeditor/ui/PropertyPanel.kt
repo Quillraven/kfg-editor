@@ -67,7 +67,8 @@ private fun GroupHeader(group: PropertyGroup, isOpen: Boolean, onClick: () -> Un
         Spacer(Modifier.weight(1f))
         val missing = group.properties.count { it.isRequired && !it.isSet }
         if (missing > 0) Text("$missing required", color = EditorTheme.colors.error)
-        MutedText("${group.properties.count { it.isSet }} of ${group.properties.size} set")
+        val editable = group.properties.filterNot { it.isDerived }
+        if (editable.isNotEmpty()) MutedText("${editable.count { it.isSet }} of ${editable.size} set")
         Icon(
             imageVector = EditorIcons.expand,
             contentDescription = if (isOpen) "Collapse" else "Expand",
@@ -80,6 +81,11 @@ private fun GroupHeader(group: PropertyGroup, isOpen: Boolean, onClick: () -> Un
 @Composable
 private fun PropertyRow(state: EditorState, property: Property) {
     val (name, type) = property
+    if (property.isDerived) {
+        val isRequired = state.selected?.content?.missing.orEmpty().isNotEmpty()
+        DerivedRow(property, state.derivedJson?.let(property.path::valueIn), isRequired)
+        return
+    }
     if (type.kind == StructureKind.LIST) {
         ListProperty(state, property)
         return
@@ -96,6 +102,18 @@ private fun PropertyRow(state: EditorState, property: Property) {
             modifier = Modifier.weight(1f),
             isMuted = !property.isSet,
             isRequired = property.isRequired,
+        )
+    }
+}
+
+@Composable
+private fun DerivedRow(property: Property, value: JsonElement?, isRequired: Boolean) {
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        MutedText(property.label, Modifier.weight(1f))
+        Text(
+            text = if (isRequired) REQUIRED else value.toText(property.type),
+            modifier = Modifier.weight(1f),
+            color = if (isRequired) EditorTheme.colors.error else EditorTheme.colors.muted,
         )
     }
 }

@@ -28,6 +28,9 @@ private data class MonsterCfg(
     val secret: Int = 0,
 )
 
+@Serializable
+private data class ChestCfg(val image: String, val worth: Int, val best: Drop, val drops: List<Drop>)
+
 class PropertiesTest {
     private val dir: File = Files.createTempDirectory("object-editor").toFile()
 
@@ -94,6 +97,73 @@ class PropertiesTest {
         val properties = project.load().objects.single().propertyGroups.flatMap { it.properties }
         assertEquals(listOf("King", "Queen"), properties.single { it.name == "title" }.options)
         assertEquals(null, properties.single { it.name == "image" }.options)
+    }
+
+    private fun loadDerived(define: CategoryBuilder<MonsterCfg>.() -> Unit): LoadedProject {
+        dir.resolve("monster.cfg").writeText("""{ "image": "m", "lives": 4 }""")
+        return kfgProject("Test", dir.path, dir.path, pixelsPerUnit = 1f) {
+            category<MonsterCfg>("Monsters", "*.cfg") {
+                imagePath(MonsterCfg::image)
+                define()
+            }
+        }.load()
+    }
+
+    @Test
+    fun `derived values build on each other, are current without an edit and are written on save`() {
+        val loaded = loadDerived {
+            derive(MonsterCfg::secret, hide = true) { value, _ -> value.lives * 50 }
+            derive(MonsterCfg::title) { value, _ -> "Worth ${value.secret}" }
+            check { if (it.secret == 200) "checked" else null }
+        }
+        val obj = loaded.objects.single()
+        val properties = obj.propertyGroups.flatMap { it.properties }
+
+        assertEquals(listOf("title"), properties.filter { it.isDerived }.map { it.name })
+        assertEquals(false, properties.any { it.name == "secret" })
+        val derived = obj.category.derivedJson(obj.content, size = null)
+        assertEquals("\"Worth 200\"", derived?.get("title").toString())
+        assertEquals(listOf("checked"), obj.category.problemsOf(obj.content, hasSprite = { true }, size = null))
+        assertEquals(false, obj.isChanged)
+
+        loaded.save()
+        assertEquals(true, "Worth 200" in dir.resolve("monster.cfg").readText())
+    }
+
+    @Test
+    fun `a value that cannot be derived is a problem`() {
+        val obj = loadDerived {
+            derive(MonsterCfg::secret) { _, _ -> throw IllegalArgumentException("no secret") }
+        }.objects.single()
+
+        assertEquals(null, obj.category.derivedJson(obj.content, size = null))
+        assertEquals(listOf("no secret"), obj.category.problemsOf(obj.content, hasSprite = { true }, size = null))
+    }
+
+    @Test
+    fun `derived fields without a default value are written, also if they are equal to their placeholder`() {
+        dir.resolve("chest.cfg").writeText("""{ "image": "c" }""")
+        val loaded = kfgProject("Test", dir.path, dir.path, pixelsPerUnit = 1f) {
+            category<ChestCfg>("Chests", "*.cfg", newFrom = "*") {
+                imagePath(ChestCfg::image)
+                derive(ChestCfg::worth) { _, _ -> 1 }
+                derive(ChestCfg::best) { _, _ -> Drop(Trait.WIT, 0.5f) }
+                derive(ChestCfg::drops, hide = true) { chest, _ -> listOf(chest.best) }
+            }
+        }.load()
+        assertEquals(emptyList(), loaded.problems)
+        assertEquals(false, loaded.objects.single().isChanged)
+
+        loaded.save()
+
+        val best = """{"item":"WIT","chance":0.5}"""
+        val text = dir.resolve("chest.cfg").readText().filterNot(Char::isWhitespace)
+        assertEquals("""{"image":"c","worth":1,"best":$best,"drops":[$best]}""", text)
+    }
+
+    @Test
+    fun `a derived value needs the type of its field`() {
+        assertFailsWith<IllegalArgumentException> { loadDerived { derive(MonsterCfg::lives) { _, _ -> null } } }
     }
 
     @Test

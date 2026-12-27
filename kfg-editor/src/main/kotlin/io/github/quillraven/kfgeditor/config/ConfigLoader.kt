@@ -83,9 +83,10 @@ private fun <T : Any> Category<T>.readFile(file: File): List<EditorObject> {
 
 internal fun <T : Any> Category<T>.read(file: File, source: JsonElement): ObjectContent {
     val missing = (source as? JsonObject)?.let(properties::placeholders)?.keys.orEmpty()
+    val absent = missing + (source as? JsonObject)?.let(properties::derivedPlaceholders)?.keys.orEmpty()
     val value = decode(source)
-    val json = JsonObject(Json.encodeToJsonElement(serializer, value) as JsonObject - missing)
-    val fullJson = JsonObject(jsonWithDefaults.encodeToJsonElement(serializer, value) as JsonObject - missing)
+    val json = JsonObject(Json.encodeToJsonElement(serializer, value) as JsonObject - absent)
+    val fullJson = JsonObject(jsonWithDefaults.encodeToJsonElement(serializer, value) as JsonObject - absent)
     val frames = animations?.read(value, json, shapeRoles).orEmpty()
     val sprite = frames.values.flatMap { it.values }.flatten().firstOrNull()?.sprite
         ?: requireNotNull(imagePathOf?.invoke(value)) { "An object has neither frames nor an imagePath" }
@@ -102,8 +103,11 @@ internal fun <T : Any> Category<T>.read(file: File, source: JsonElement): Object
 }
 
 internal fun <T : Any> Category<T>.decode(json: JsonElement): T {
-    val complete = if (json is JsonObject) JsonObject(properties.placeholders(json) + json) else json
+    val complete = when (json) {
+        is JsonObject -> JsonObject(properties.placeholders(json) + properties.derivedPlaceholders(json) + json)
+        else -> json
+    }
     return Json.decodeFromJsonElement(serializer, complete)
 }
 
-private val jsonWithDefaults = Json { encodeDefaults = true }
+internal val jsonWithDefaults = Json { encodeDefaults = true }

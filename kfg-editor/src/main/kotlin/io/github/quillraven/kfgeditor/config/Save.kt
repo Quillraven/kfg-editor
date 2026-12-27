@@ -5,6 +5,7 @@ import io.github.quillraven.kfgeditor.project.KfgProject
 import io.github.quillraven.kfgeditor.project.SpriteSize
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
 import java.io.File
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
@@ -54,9 +55,10 @@ private fun <T : Any> Category<T>.derive(
         } catch (e: IllegalArgumentException) {
             throw IllegalArgumentException("${obj.name}: ${e.message}", e)
         }
-        when (derived) {
-            value -> null
-            else -> obj to read(obj.file, Json.encodeToJsonElement(serializer, derived))
+        // compared as JSON, because the value has placeholders for derived fields that the file lacks
+        when (val json = Json.encodeToJsonElement(serializer, derived)) {
+            obj.content.json -> null
+            else -> obj to read(obj.file, json)
         }
     }
 }
@@ -66,6 +68,17 @@ internal fun <T : Any> Category<T>.valueOf(content: ObjectContent): T = content.
 
 internal fun <T : Any> Category<T>.derive(value: T, size: SpriteSize?): T =
     derivations.fold(value) { current, derivation -> derivation(current, size) }
+
+/** The up-to-date values for the property panel, or `null` if it shows no derived ones or they cannot be derived. */
+internal fun <T : Any> Category<T>.derivedJson(content: ObjectContent, size: SpriteSize?): JsonObject? {
+    if (!properties.hasDerived || content.missing.isNotEmpty()) return null
+
+    return try {
+        jsonWithDefaults.encodeToJsonElement(serializer, derive(valueOf(content), size)) as JsonObject
+    } catch (_: IllegalArgumentException) {
+        null
+    }
+}
 
 private fun <T : Any> Category<T>.write(file: File, objects: List<EditorObject>) {
     val values = objects.map { valueOf(it.content) }

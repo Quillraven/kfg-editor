@@ -13,9 +13,11 @@ import io.github.quillraven.kfgeditor.config.Frame
 import io.github.quillraven.kfgeditor.config.LoadedProject
 import io.github.quillraven.kfgeditor.config.PropertyGroup
 import io.github.quillraven.kfgeditor.config.Shape
+import io.github.quillraven.kfgeditor.config.derivedJson
 import io.github.quillraven.kfgeditor.config.problemsOf
 import io.github.quillraven.kfgeditor.project.Category
 import io.github.quillraven.kfgeditor.project.KfgProject
+import kotlinx.serialization.json.JsonObject
 
 internal class EditorState(val project: KfgProject, val loaded: LoadedProject) {
     val problems: List<String>
@@ -68,6 +70,10 @@ internal class EditorState(val project: KfgProject, val loaded: LoadedProject) {
 
     val objectProblems: List<Pair<EditorObject, String>> by derivedStateOf {
         checks.flatMap { [obj, problems] -> problems.value.map { obj to it } }
+    }
+
+    val derivedJson: JsonObject? by derivedStateOf {
+        selected?.let { it.category.derivedJson(it.content, project.spriteSize(it.sprite)) }
     }
 
     val selection = ShapeSelection(this)

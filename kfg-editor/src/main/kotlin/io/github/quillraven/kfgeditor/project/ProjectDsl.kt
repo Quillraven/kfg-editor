@@ -11,6 +11,7 @@ import io.github.quillraven.kfgeditor.config.fieldType
 import io.github.quillraven.kfgeditor.config.files
 import io.github.quillraven.kfgeditor.config.isEnterable
 import io.github.quillraven.kfgeditor.config.pathsOf
+import io.github.quillraven.kfgeditor.config.placeholder
 import io.github.quillraven.kfgeditor.config.serialName
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.descriptors.SerialDescriptor
@@ -118,6 +119,7 @@ public class CategoryBuilder<T : Any> @PublishedApi internal constructor(
     private var imagePathField: String? = null
     private var sizeField: String? = null
     private val derivations = mutableListOf<(T, SpriteSize?) -> T>()
+    private val derivedFields = mutableSetOf<String>()
     private val checks = mutableListOf<(T) -> String?>()
     private val options = mutableMapOf<String, List<String>>()
 
@@ -142,7 +144,7 @@ public class CategoryBuilder<T : Any> @PublishedApi internal constructor(
     }
 
     /**
-     * Hides the [fields] from the property panel, e.g. derived values.
+     * Hides the [fields] from the property panel.
      *
      * Animation and shape fields are never listed there and need no hiding.
      */
@@ -227,7 +229,7 @@ public class CategoryBuilder<T : Any> @PublishedApi internal constructor(
     public fun size(field: KProperty1<T, *>) {
         hide(field)
         sizeField = field.name
-        derive { value, size -> if (size == null) value else value.with(field.name, size.toJson()) }
+        derivations += { value, size -> if (size == null) value else value.with(field.name, size.toJson()) }
     }
 
     /**
@@ -279,14 +281,51 @@ public class CategoryBuilder<T : Any> @PublishedApi internal constructor(
     }
 
     /**
-     * Adds a [derivation] that updates values which follow from others, applied on save and when an object is created.
+     * Fills in the [field] with the result of [derivation], a value that follows from others.
      *
-     * [derivation] returns the updated object. `size` is the size in config units of the first frame of the first
-     * animation or, without any, of the image of [imagePath]. It is `null` if that image is missing. Throwing
-     * [IllegalArgumentException] prevents saving.
+     * The property panel shows the value read-only and up to date with every edit, unless [hide] is `true`. It is
+     * marked as required as long as a required property of the object has no value. It is written on save, so a config
+     * file may lack it until then, also if the field has no default value.
+     *
+     * Derivations run in the order they are added, so `value` has the results of the previous ones. `size` is the size
+     * in config units of the first frame of the first animation or, without any, of the image of [imagePath]. It is
+     * `null` if that image is missing. Throwing [IllegalArgumentException] reports a problem and prevents saving.
+     *
+     * Example: `derive(CharacterCfg::experience) { value, _ -> value.life * 50 }`
      */
-    public fun derive(derivation: (value: T, size: SpriteSize?) -> T) {
-        derivations += derivation
+    public inline fun <reified V> derive(
+        field: KProperty1<T, V>,
+        hide: Boolean = false,
+        noinline derivation: (value: T, size: SpriteSize?) -> V,
+    ) {
+        addDerivation(field, serializer<V>(), hide, derivation)
+    }
+
+    @PublishedApi
+    internal fun <V> addDerivation(
+        field: KProperty1<T, V>,
+        valueSerializer: KSerializer<V>,
+        hide: Boolean,
+        derivation: (value: T, size: SpriteSize?) -> V,
+    ) {
+        val fieldName = field.name
+        // the compiler accepts a result of another type, because the type of a property is covariant
+        require(serializer.descriptor.fieldType(fieldName) == valueSerializer.descriptor) {
+            "Category '$name' derives a value for '$fieldName' that is not of its type"
+        }
+        if (fieldName in serializer.descriptor.requiredFields()) {
+            try {
+                valueSerializer.descriptor.placeholder()
+            } catch (e: IllegalArgumentException) {
+                val message = "Category '$name' needs a default value for its derived field '$fieldName'"
+                throw IllegalArgumentException(message, e)
+            }
+        }
+        derivedFields += fieldName
+        if (hide) hide(field)
+        derivations += { value, size ->
+            value.with(fieldName, Json.encodeToJsonElement(valueSerializer, derivation(value, size)))
+        }
     }
 
     /** Adds a validation rule: [problem] returns why an object is invalid, or `null` if it is valid. */
@@ -343,7 +382,7 @@ public class CategoryBuilder<T : Any> @PublishedApi internal constructor(
     private fun newImageField(): String {
         val field = requireNotNull(imagePathField) { "Category '$name' needs imagePath(field) for new objects" }
         val (descriptor) = serializer
-        val missing = (descriptor.requiredFields() - setOfNotNull(field, sizeField, nameField))
+        val missing = (descriptor.requiredFields() - setOfNotNull(field, sizeField, nameField) - derivedFields)
             .filterNot { descriptor.fieldType(it).isEnterable && PropertyPath(it) !in hiddenPaths }
         require(missing.isEmpty()) { "Category '$name' needs default values for $missing for new objects" }
         return field
@@ -393,7 +432,7 @@ public class CategoryBuilder<T : Any> @PublishedApi internal constructor(
         val shapeFields = roles.flatMap { it.fields }.filter { it.owner == descriptor }.map { it.name }
         val shownElsewhere = (shapeFields + listOfNotNull(animations?.fieldName, nameField)).toSet()
         val others = descriptor.allPaths().filter { it.field !in shownElsewhere } - listed.toSet() - hiddenPaths.toSet()
-        return PropertyLayout(descriptor, groups, others, options)
+        return PropertyLayout(descriptor, groups, others, options, derivedFields)
     }
 }
 

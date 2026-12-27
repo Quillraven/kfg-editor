@@ -32,6 +32,8 @@ data class SlimeCfg(
     val stats: Map<Stat, Float> = emptyMap(),
     val aggroRadius: Float = 4f,
     val loot: List<LootDrop> = emptyList(),
+    val attackReach: Float,
+    val experience: Int,
     val keyFrames: Map<AnimationType, Map<Direction, List<KeyFrameCfg>>> = emptyMap(),
 )
 

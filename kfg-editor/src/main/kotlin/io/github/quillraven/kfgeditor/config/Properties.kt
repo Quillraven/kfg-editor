@@ -7,7 +7,9 @@ import kotlinx.serialization.descriptors.SerialKind
 import kotlinx.serialization.descriptors.StructureKind
 import kotlinx.serialization.descriptors.elementDescriptors
 import kotlinx.serialization.descriptors.elementNames
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlin.reflect.KProperty1
@@ -22,6 +24,7 @@ internal class Property(
     val path: PropertyPath,
     val options: List<String>?,
     val isRequired: Boolean,
+    val isDerived: Boolean,
 )
 
 internal data class PropertyPath(val field: String, val key: String? = null) {
@@ -36,7 +39,10 @@ internal class PropertyLayout(
     private val groups: Map<String, List<PropertyPath>>,
     private val others: List<PropertyPath>,
     private val options: Map<String, List<String>>,
+    val derivedFields: Set<String>,
 ) {
+    val hasDerived: Boolean = (groups.values.flatten() + others).any { it.field in derivedFields }
+
     fun read(fileJson: JsonObject, fullJson: JsonObject): List<PropertyGroup> {
         val listed = groups.map { [name, paths] ->
             PropertyGroup(name, isOther = false, paths.map { it.read(fileJson, fullJson) })
@@ -54,15 +60,23 @@ internal class PropertyLayout(
             isSet = valueIn(fileJson) != null,
             path = this,
             options = options[field],
-            isRequired = key == null && owner.isRequired(field),
+            isRequired = key == null && field !in derivedFields && owner.isRequired(field),
+            isDerived = field in derivedFields,
         )
     }
 
     fun placeholders(json: JsonObject): JsonObject = JsonObject(
         (groups.values.flatten() + others)
-            .filter { it.key == null && it.field !in json && owner.isRequired(it.field) }
+            .filter { it.key == null && it.field !in json && it.field !in derivedFields && owner.isRequired(it.field) }
             .filter { owner.fieldType(it.field).isEnterable }
             .associate { it.field to owner.fieldType(it.field).placeholder() },
+    )
+
+    /** Values for the derived fields that [json] lacks, so that it can be decoded to derive them. */
+    fun derivedPlaceholders(json: JsonObject): JsonObject = JsonObject(
+        derivedFields
+            .filter { it !in json && !owner.isElementOptional(owner.getElementIndex(it)) }
+            .associateWith { owner.fieldType(it).placeholder() },
     )
 }
 
@@ -99,11 +113,25 @@ internal val SerialDescriptor.isEnterable: Boolean
         else -> false
     }
 
-private fun SerialDescriptor.placeholder(): JsonPrimitive = when (kind) {
-    PrimitiveKind.STRING -> JsonPrimitive("")
-    PrimitiveKind.BOOLEAN -> JsonPrimitive(false)
-    SerialKind.ENUM -> JsonPrimitive(getElementName(0))
-    else -> JsonPrimitive(1)
+/** @throws IllegalArgumentException if there is no value for this type, e.g. because it is polymorphic. */
+internal fun SerialDescriptor.placeholder(): JsonElement = when {
+    isNullable -> JsonNull
+    isInline -> getElementDescriptor(0).placeholder()
+    else -> when (kind) {
+        PrimitiveKind.STRING -> JsonPrimitive("")
+        PrimitiveKind.CHAR -> JsonPrimitive(" ")
+        PrimitiveKind.BOOLEAN -> JsonPrimitive(false)
+        is PrimitiveKind -> JsonPrimitive(1)
+        SerialKind.ENUM -> JsonPrimitive(getElementName(0))
+        StructureKind.LIST -> JsonArray(emptyList())
+        StructureKind.MAP -> JsonObject(emptyMap())
+        StructureKind.CLASS -> JsonObject(
+            (0..<elementsCount).filterNot(::isElementOptional)
+                .associate { getElementName(it) to getElementDescriptor(it).placeholder() },
+        )
+
+        else -> throw IllegalArgumentException("There is no placeholder for $serialName")
+    }
 }
 
 internal fun SerialDescriptor.allPaths(): List<PropertyPath> = elementNames.flatMap(::pathsOf)

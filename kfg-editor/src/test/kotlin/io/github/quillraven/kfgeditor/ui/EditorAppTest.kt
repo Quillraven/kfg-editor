@@ -14,6 +14,7 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.test.DesktopComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.MouseButton
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -28,6 +29,7 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.isToggleable
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -79,13 +81,18 @@ private enum class Move { IDLE }
 private enum class Face { UP, DOWN }
 
 @Serializable
-private data class SlimeCfg(val box: Box2, val level: Int, val clips: Map<Move, Map<Face, List<Still>>>)
+private data class SlimeCfg(
+    val box: Box2,
+    val level: Int,
+    val clips: Map<Move, Map<Face, List<Still>>>,
+    val worth: Int,
+)
 
 @Serializable
 private data class ItemCfg(val image: String)
 
 @Serializable
-private data class GemCfg(val image: String, val life: Int, val isRare: Boolean)
+private data class GemCfg(val image: String, val life: Int, val isRare: Boolean, val price: Int)
 
 @OptIn(ExperimentalTestApi::class)
 class EditorAppTest {
@@ -124,7 +131,11 @@ class EditorAppTest {
         val box = shape("Box", color = Color.Green) { rect(SlimeCfg::box) }
         category<SlimeCfg>("Slimes", "slime.cfg") {
             shapes(box)
-            group("General") { +SlimeCfg::level }
+            group("General") {
+                +SlimeCfg::level
+                +SlimeCfg::worth
+            }
+            derive(SlimeCfg::worth) { slime, _ -> slime.level * 50 }
             animations(SlimeCfg::clips) {
                 image { it.image }
                 duration(Still::time)
@@ -138,6 +149,7 @@ class EditorAppTest {
         }
         category<GemCfg>("Gems", "*.new", newFrom = "*") {
             imagePath(GemCfg::image)
+            derive(GemCfg::price) { gem, _ -> gem.life * 10 }
         }
     }
 
@@ -377,11 +389,28 @@ class EditorAppTest {
     }
 
     @Test
+    fun `a derived value is shown without an edit, follows every edit and is saved`() = editorTest { state ->
+        onNodeWithText("350").assertIsDisplayed()
+        assertFalse(state.editing.hasChanges)
+
+        onNodeWithContentDescription("Level").performTextReplacement("12")
+        onNodeWithText("600").assertIsDisplayed()
+
+        onNodeWithText("Undo").performClick()
+        onNodeWithText("350").assertIsDisplayed()
+
+        onNodeWithContentDescription("Level").performTextReplacement("12")
+        onNodeWithText("Save").performClick()
+        assertTrue("\"worth\": 600" in dir.resolve("slime.cfg").readText())
+    }
+
+    @Test
     fun `an emptied required property is marked and prevents saving`() = editorTest { state ->
         onNodeWithContentDescription("Level").performTextReplacement("")
         waitForIdle()
 
-        onNodeWithText("Required", useUnmergedTree = true).assertIsDisplayed()
+        // the level and the worth that is derived from it
+        onAllNodesWithText("Required", useUnmergedTree = true).assertCountEquals(2)
         onNodeWithText("1 required").assertIsDisplayed()
         onNodeWithText("Save").assertIsNotEnabled()
         assertFalse(state.editing.save())
@@ -408,7 +437,7 @@ class EditorAppTest {
         onNodeWithText("Save").assertIsEnabled().performClick()
 
         assertEquals(emptyList(), state.objectProblems)
-        assertEquals("""{"image":"slime","life":3,"isRare":true}""", file.readText().filterNot(Char::isWhitespace))
+        assertEquals("""{"image":"slime","life":3,"isRare":true,"price":30}""", file.readText().filterNot(Char::isWhitespace))
     }
 
     @Test
