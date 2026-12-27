@@ -88,7 +88,7 @@ public fun runKfgEditor(
         var frame by remember { mutableStateOf<Frame?>(null) }
         val exit = { frame?.minimizeAndThen(::exitApplication) ?: exitApplication() }
         Window(
-            onCloseRequest = { if (state.editing.hasChanges) state.isClosing = true else exit() },
+            onCloseRequest = { state.askToQuit(exit) },
             state = window,
             title = "${project.title}: kfg-editor",
             icon = windowIcon,
@@ -96,7 +96,7 @@ public fun runKfgEditor(
         ) {
             SideEffect { frame = this@Window.window }
             PlaceWhenOpened(startPlacement)
-            EditorApp(state, settings, sprites, quit = exit)
+            EditorApp(state, settings, sprites, window::toggleFullscreen, quit = exit)
             if (state.isClosing) UnsavedDialog(state, settings, exit)
         }
     }
@@ -132,12 +132,22 @@ private fun FrameWindowScope.PlaceWhenOpened(placement: WindowPlacement) {
     }
 }
 
+/** Runs [quit], or first asks what to do with unsaved changes. */
+internal fun EditorState.askToQuit(quit: () -> Unit) {
+    if (editing.hasChanges) isClosing = true else quit()
+}
+
+@OptIn(ExperimentalComposeUiApi::class)
+private fun WindowState.toggleFullscreen() {
+    val isFullscreen = placement == WindowPlacement.Fullscreen
+    requestPlacement(if (isFullscreen) WindowPlacement.Maximized else WindowPlacement.Fullscreen)
+}
+
 @OptIn(ExperimentalComposeUiApi::class)
 private fun WindowState.handleKey(event: KeyEvent): Boolean {
     if (event.type != KeyEventType.KeyDown || event.key != Key.F11) return false
 
-    val isFullscreen = placement == WindowPlacement.Fullscreen
-    requestPlacement(if (isFullscreen) WindowPlacement.Maximized else WindowPlacement.Fullscreen)
+    toggleFullscreen()
     return true
 }
 

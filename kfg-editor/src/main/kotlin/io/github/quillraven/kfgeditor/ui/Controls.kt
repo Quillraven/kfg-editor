@@ -40,13 +40,7 @@ internal object EditorIcons {
     val play = icon("M8 5v14l11-7z")
     val pause = icon("M6 5h4v14H6zM14 5h4v14h-4z")
     val expand = icon("M7 9l5 6 5-6z")
-    val lightTheme = icon(
-        "M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8z" +
-                "M11 2h2v3h-2zM11 19h2v3h-2zM2 11h3v2h-3zM19 11h3v2h-3z" +
-                "M4.2 5.6L5.6 4.2L7.7 6.3L6.3 7.7zM16.3 17.7L17.7 16.3L19.8 18.4L18.4 19.8z" +
-                "M4.2 18.4L6.3 16.3L7.7 17.7L5.6 19.8zM16.3 6.3L18.4 4.2L19.8 5.6L17.7 7.7z",
-    )
-    val darkTheme = icon("M20 14.5A8.5 8.5 0 0 1 9.5 4A8.5 8.5 0 1 0 20 14.5z")
+    val check = icon("M9 16.2L4.8 12l-1.4 1.4L9 19L21 7l-1.4-1.4z")
     val listView = icon("M4 5h16v3H4zM4 10.5h16v3H4zM4 16h16v3H4z")
     val gridView = icon("M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z")
     val zoomIn = icon("M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z")

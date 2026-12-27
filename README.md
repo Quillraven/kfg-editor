@@ -324,15 +324,19 @@ back.
 
 ## Keys
 
-| Key                          | Action                     |
-|:-----------------------------|:---------------------------|
-| `Ctrl+S`                     | Save                       |
-| `Ctrl+Z`, `Ctrl+Y`           | Undo, redo                 |
-| `Ctrl+C`, `Ctrl+V`, `Delete` | Copy, paste, delete shapes |
-| `Space`                      | Play or pause              |
-| `Left`, `Right`              | Previous or next frame     |
-| `Ctrl+0`                     | Reset the view             |
-| `F11`                        | Fullscreen                 |
+| Key                               | Action                                    |
+|:----------------------------------|:------------------------------------------|
+| `Ctrl+S`                          | Save                                      |
+| `Ctrl+Z`                          | Undo                                      |
+| `Ctrl+Y`, `Ctrl+Shift+Z`          | Redo                                      |
+| `Ctrl+C`, `Ctrl+V`, `Delete`      | Copy, paste, delete shapes                |
+| `Escape`                          | End the selection, close a menu or dialog |
+| `Space`                           | Play or pause                             |
+| `Left` or `,` and `Right` or `.`  | Previous or next frame                    |
+| `Ctrl+0`                          | Reset the view                            |
+| `F11`                             | Fullscreen                                |
+| Mouse wheel                       | Zoom, faster with `Ctrl`                  |
+| Middle mouse button               | Move the view                             |
 
 ## Credits
 

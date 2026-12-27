@@ -16,6 +16,11 @@ java {
     withSourcesJar()
 }
 
+tasks.jar {
+    // shown in the "About" dialog
+    manifest { attributes("Implementation-Version" to project.version) }
+}
+
 publishing {
     publications {
         create<MavenPublication>("library") { from(components["java"]) }

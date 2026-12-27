@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -48,6 +49,10 @@ import java.io.File
 internal sealed interface EditorDialog {
     data object StartupProblems : EditorDialog
 
+    data object Shortcuts : EditorDialog
+
+    data object About : EditorDialog
+
     data object AddFrame : EditorDialog
 
     data object ChangeImage : EditorDialog
@@ -70,6 +75,8 @@ internal fun EditorDialogs(state: EditorState, quit: () -> Unit) {
     when (val dialog = state.dialog) {
         null -> Unit
         EditorDialog.StartupProblems -> StartupProblemsDialog(state, close, quit)
+        EditorDialog.Shortcuts -> ShortcutsDialog(close)
+        EditorDialog.About -> AboutDialog(close)
         EditorDialog.AddFrame -> ImageDialog(state, "Add a frame", close, state.editing::addFrame)
         EditorDialog.ChangeImage -> ImageDialog(state, "Change the image", close, state.editing::changeImage)
         is EditorDialog.NewObject -> NewObjectDialog(state, dialog.category, close)
@@ -77,6 +84,59 @@ internal fun EditorDialogs(state: EditorState, quit: () -> Unit) {
         is EditorDialog.SwitchImage -> SwitchImageDialog(state, dialog.obj, close)
         is EditorDialog.ConfirmImageSwitch -> ConfirmImageSwitchDialog(state, dialog.switch, close)
     }
+}
+
+private val SHORTCUTS = listOf(
+    "Ctrl+S" to "Save",
+    "Ctrl+Z" to "Undo",
+    "Ctrl+Y, Ctrl+Shift+Z" to "Redo",
+    "Ctrl+C" to "Copy the selected shapes",
+    "Ctrl+V" to "Paste shapes",
+    "Delete" to "Delete the selected shapes",
+    "Escape" to "End the selection, close a menu or dialog",
+    "Space" to "Play or pause",
+    "Left, Comma" to "Previous frame",
+    "Right, Period" to "Next frame",
+    "Ctrl+0" to "Reset the view",
+    "F11" to "Fullscreen",
+    "Mouse wheel" to "Zoom, faster with Ctrl",
+    "Middle mouse button" to "Move the view",
+)
+
+@Composable
+private fun ShortcutsDialog(close: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = close,
+        title = { Text("Keyboard shortcuts") },
+        text = {
+            Column(Modifier.width(DIALOG_WIDTH), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                SHORTCUTS.forEach { [keys, action] ->
+                    Row {
+                        Text(keys, Modifier.width(200.dp))
+                        MutedText(action)
+                    }
+                }
+            }
+        },
+        confirmButton = { EditorButton(onClick = close) { Text("Close") } },
+    )
+}
+
+@Composable
+private fun AboutDialog(close: () -> Unit) {
+    // only the jar of the library has a version
+    val version = remember { EditorState::class.java.`package`?.implementationVersion ?: "development version" }
+    AlertDialog(
+        onDismissRequest = close,
+        title = { Text("kfg-editor") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Version: $version")
+                MutedText("A configuration editor for 2D pixel-art games, under the MIT license.")
+            }
+        },
+        confirmButton = { EditorButton(onClick = close) { Text("Close") } },
+    )
 }
 
 @Composable

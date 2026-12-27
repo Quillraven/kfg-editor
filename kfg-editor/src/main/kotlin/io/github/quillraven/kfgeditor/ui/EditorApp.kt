@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -38,7 +37,13 @@ import kotlin.time.Duration.Companion.milliseconds
 
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
-internal fun EditorApp(state: EditorState, settings: EditorSettings, sprites: Sprites, quit: () -> Unit) {
+internal fun EditorApp(
+    state: EditorState,
+    settings: EditorSettings,
+    sprites: Sprites,
+    toggleFullscreen: () -> Unit,
+    quit: () -> Unit,
+) {
     Playback(state)
     EditorTheme(settings.isDarkTheme) {
         CompositionLocalProvider(LocalSprites provides sprites) {
@@ -49,7 +54,7 @@ internal fun EditorApp(state: EditorState, settings: EditorSettings, sprites: Sp
                     .background(EditorTheme.colors.background)
                     .onPointerEvent(PointerEventType.Press, PointerEventPass.Initial) { focusManager.clearFocus() },
             ) {
-                Header(state, settings)
+                Header(state) { MenuBar(state, settings, toggleFullscreen, quit) }
                 EditorDialogs(state, quit)
                 val (selected) = state
                 ResizablePanes(
@@ -88,7 +93,7 @@ private fun Playback(state: EditorState) {
 }
 
 @Composable
-private fun Header(state: EditorState, settings: EditorSettings) {
+private fun Header(state: EditorState, menuBar: @Composable () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -98,19 +103,23 @@ private fun Header(state: EditorState, settings: EditorSettings) {
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        // the same weight on both sides keeps the title in the center
+        Box(Modifier.weight(1f)) { menuBar() }
         Text(state.project.title, fontWeight = FontWeight.SemiBold)
         state.selected?.let { (category, name) -> MutedText("${category.name} / $name") }
-        Spacer(Modifier.weight(1f))
-        state.editing.error?.let {
-            Text(it, color = EditorTheme.colors.warning, maxLines = 2, fontSize = TextSize.label)
-        }
-        Problems(state)
-        EditorButton(onClick = state.editing::undo, isEnabled = state.editing.history.canUndo) { Text("Undo") }
-        EditorButton(onClick = state.editing::redo, isEnabled = state.editing.history.canRedo) { Text("Redo") }
-        EditorButton(onClick = { state.editing.save() }, isEnabled = state.editing.canSave) { Text("Save") }
-        when {
-            settings.isDarkTheme -> EditorIconButton(EditorIcons.lightTheme, "Light theme", settings::toggleTheme)
-            else -> EditorIconButton(EditorIcons.darkTheme, "Dark theme", settings::toggleTheme)
+        Row(
+            modifier = Modifier.weight(1f),
+            horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            state.editing.error?.let {
+                val modifier = Modifier.weight(1f, fill = false)
+                Text(it, modifier, color = EditorTheme.colors.warning, maxLines = 2, fontSize = TextSize.label)
+            }
+            Problems(state)
+            EditorButton(onClick = state.editing::undo, isEnabled = state.editing.history.canUndo) { Text("Undo") }
+            EditorButton(onClick = state.editing::redo, isEnabled = state.editing.history.canRedo) { Text("Redo") }
+            EditorButton(onClick = { state.editing.save() }, isEnabled = state.editing.canSave) { Text("Save") }
         }
     }
 }

@@ -14,6 +14,7 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.test.DesktopComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.MouseButton
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
@@ -23,10 +24,12 @@ import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isPopup
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.onAllNodesWithText
@@ -168,7 +171,7 @@ class EditorAppTest {
             mainClock.autoAdvance = !isPlaying
             setContent {
                 Box(Modifier.fillMaxSize().onPreviewKeyEvent(state::handleShortcut).focusRequester(focus).focusable()) {
-                    EditorApp(state, settings, sprites, quit)
+                    EditorApp(state, settings, sprites, toggleFullscreen = {}, quit)
                 }
             }
             runOnUiThread { focus.requestFocus() }
@@ -323,6 +326,66 @@ class EditorAppTest {
         onNode(hasText("Pixel grid") and isToggleable()).assertIsOn().performClick().assertIsOff()
         onNodeWithText("Down").assertIsSelected()
         onNodeWithText("Up").assertIsNotEnabled()
+    }
+
+    private fun DesktopComposeUiTest.menuItem(menu: String, item: String): SemanticsNodeInteraction {
+        onNodeWithText(menu).performClick()
+        return onNode(hasText(item) and hasClickAction() and hasAnyAncestor(isPopup()))
+    }
+
+    @Test
+    fun `the Edit menu is disabled without a selection`() = editorTest {
+        menuItem("Edit", "Copy shapes").assertIsNotEnabled()
+        onNodeWithText("Paste shapes").assertIsNotEnabled()
+        onNodeWithText("Delete shapes").assertIsNotEnabled()
+    }
+
+    @Test
+    fun `the Edit menu copies, pastes and undoes`() = editorTest { state ->
+        fun bounds() = state.shapes.single().bounds
+        val copied = bounds()
+
+        state.selection.select(state.shapes.single())
+        menuItem("Edit", "Copy shapes").performClick()
+        state.editing.setShape(state.shapes.single(), Bounds(1f, 1f, 2f, 2f))
+        menuItem("Edit", "Paste shapes").performClick()
+        assertEquals(copied, bounds())
+
+        menuItem("Edit", "Undo").performClick()
+        assertEquals(Bounds(1f, 1f, 2f, 2f), bounds())
+    }
+
+    @Test
+    fun `the View menu shows and changes the options`() = editorTest { state ->
+        menuItem("View", "Onion skin").assertIsOff().performClick()
+        assertTrue(state.isOnionSkin)
+        menuItem("View", "Onion skin").assertIsOn().performClick()
+        assertFalse(state.isOnionSkin)
+
+        menuItem("View", "Zoom in").performClick()
+        assertNotNull(state.view.zoom)
+    }
+
+    @Test
+    fun `Quit in the File menu asks first if there are unsaved changes`() {
+        var quits = 0
+        editorTest(quit = { quits++ }) { state ->
+            menuItem("File", "Quit").performClick()
+            assertEquals(1, quits)
+
+            state.editing.setShape(state.shapes.single(), Bounds(1f, 1f, 2f, 2f))
+            menuItem("File", "Quit").performClick()
+            assertEquals(1, quits)
+            assertTrue(state.isClosing)
+        }
+    }
+
+    @Test
+    fun `the Help menu lists the shortcuts`() = editorTest { state ->
+        menuItem("Help", "Keyboard shortcuts").performClick()
+        onNodeWithText("Escape").assertIsDisplayed()
+        onNodeWithText("Close").performClick()
+        assertNull(state.dialog)
     }
 
     @Test
