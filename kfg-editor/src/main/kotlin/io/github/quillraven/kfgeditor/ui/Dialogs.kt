@@ -46,7 +46,6 @@ import io.github.quillraven.kfgeditor.project.Category
 import java.io.File
 
 internal sealed interface EditorDialog {
-    /** Lists what is wrong with the project when the editor starts. */
     data object StartupProblems : EditorDialog
 
     data object AddFrame : EditorDialog
@@ -121,10 +120,6 @@ private fun DeleteObjectDialog(state: EditorState, obj: EditorObject, close: () 
 
 private fun fileName(sprite: String) = sprite.substringAfterLast('/')
 
-/**
- * A click on an image chooses it. At first, only the images of the current animation and direction are shown, and the
- * text field filters by file name.
- */
 @Composable
 private fun ImageDialog(state: EditorState, title: String, close: () -> Unit, choose: (String) -> Unit) {
     val sprites = remember { state.editing.frameSprites() }
@@ -152,7 +147,6 @@ private fun ImageDialog(state: EditorState, title: String, close: () -> Unit, ch
                     }
                 }
                 val query = filter.text.toString().trim()
-                // a new filter starts again, at the current image if it is one of the matches
                 key(query, isOnlyCurrent) {
                     val matches = sprites.filter {
                         (!isOnlyCurrent || it in current) && fileName(it).contains(query, ignoreCase = true)

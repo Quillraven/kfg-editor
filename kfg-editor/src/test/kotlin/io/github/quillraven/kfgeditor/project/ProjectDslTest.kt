@@ -44,21 +44,19 @@ class ProjectDslTest {
             rect(Unit1::body)
             rect(Thing::body)
         }
-        category<Unit1>("Units", "unit/*.cfg") {
+        category<Unit1>("Units", "unit/*.cfg", newFromFolder = "**") {
             shapes(body)
             animations(Unit1::steps) {
-                folder { it.folder }
+                folder(Unit1::folder)
                 image { it.image }
                 duration(Step::time)
                 newFrame { Step(it, 0.1f) }
             }
-            newObject("unit/{name}.cfg") { folder -> Unit1(folder) }
         }
-        category<Thing>("Things", "thing.cfg") {
+        category<Thing>("Things", "thing.cfg", newFromImage = "things/*") {
             shapes(body)
-            stillImage { it.image }
+            stillImage(Thing::image)
             objectName { it.image }
-            newObject("thing.cfg", images = "things/*") { Thing(it) }
         }
     }
 
@@ -105,24 +103,6 @@ class ProjectDslTest {
     }
 
     @Test
-    fun `the first rule that accepts an image wins, in the order of the calls`() {
-        val ordered = kfgProject("Test", dir.path, dir.path, pixelsPerUnit = 1f) {
-            category<Thing>("Things", "*.cfg") {
-                stillImage(Thing::image)
-                objectName { it.image }
-                newObject("declined.cfg", images = "**") { null }
-                newObject("fields.cfg", images = "a/*")
-                newObject("block.cfg", images = "**") { Thing(it) }
-                newObject("late.cfg", images = "b/*")
-            }
-        }
-        val rules = assertNotNull(ordered.categories.single().newObject)
-
-        assertEquals("fields.cfg", rules("", "a/x", emptyList())?.file)
-        assertEquals("block.cfg", rules("", "b/x", emptyList())?.file)
-    }
-
-    @Test
     fun `a still object is offered by the images of its pattern`() {
         fun create(sprite: String) = assertNotNull(things.newObject).invoke("", sprite, emptyList())
 
@@ -135,14 +115,13 @@ class ProjectDslTest {
     fun `fields are enough to create frames and objects and to fill in the size`() {
         val dir = createTempDirectory().toFile()
         val auto = kfgProject("Auto", dir.path, dir.path, pixelsPerUnit = 1f) {
-            category<Auto>("Autos", "*.cfg") {
+            category<Auto>("Autos", "*.cfg", newFromFolder = "*") {
                 animations(Auto::steps) {
                     folder(Auto::folder)
                     image(Step::image)
                     duration(Step::time, default = 0.5f)
                 }
                 size(Auto::size)
-                newObject("{name}.cfg")
             }
         }
 
@@ -158,32 +137,56 @@ class ProjectDslTest {
     }
 
     @Test
-    fun `an animated object can be limited to the folders of a pattern`() {
-        val auto = kfgProject("Auto", dir.path, dir.path, pixelsPerUnit = 1f) {
-            category<Auto>("Autos", "*.cfg") {
-                animations(Auto::steps) {
-                    folder(Auto::folder)
+    fun `new objects can start from single images and from folders`() {
+        val project = kfgProject("Test", dir.path, dir.path, pixelsPerUnit = 1f) {
+            category<Unit1>("Units", "units.cfg", newFromFolder = "props/*", newFromImage = "props/*") {
+                stillImage(Unit1::folder)
+                animations(Unit1::steps) {
+                    folder(Unit1::folder)
                     image(Step::image)
                     duration(Step::time)
                 }
-                size(Auto::size)
-                newObject("item.cfg", folders = "items/*")
-                newObject("top.cfg", folders = "*")
             }
         }
-        val rules = assertNotNull(auto.categories.single().newObject)
-        fun fileOf(sprite: String) = rules("", sprite, listOf(sprite))?.file
+        val newObject = assertNotNull(project.categories.single().newObject)
+        fun jsonOf(sprite: String) = newObject("", sprite, listOf(sprite))?.json?.toString()
 
-        assertEquals("item.cfg", fileOf("items/gem/idle_0"))
-        assertEquals("top.cfg", fileOf("hero/idle_0"))
-        assertNull(fileOf("items/big/gem/idle_0"))
+        assertEquals("""{"folder":"props/rock"}""", jsonOf("props/rock"))
+        assertEquals("""{"folder":"props/fire"}""", jsonOf("props/fire/idle_0"))
+        assertNull(jsonOf("hero/idle_0"))
+        assertNull(jsonOf("props/big/fire/idle_0"))
     }
 
     @Test
-    fun `a new object is made from an image or a folder but not both`() {
+    fun `a category without images for new objects cannot create any`() {
+        assertNull(thingProject().categories.single().newObject)
+    }
+
+    @Test
+    fun `the images of new objects need a field`() {
         assertFailsWith<IllegalArgumentException> {
-            thingProject { newObject("thing.cfg", images = "*", folders = "*") }
+            kfgProject("Test", dir.path, dir.path, pixelsPerUnit = 1f) {
+                category<Thing>("Things", "*.cfg", newFromImage = "*") { stillImage { it.image } }
+            }
         }
+    }
+
+    @Test
+    fun `the file of a new object follows from the pattern of the category`() {
+        fun fileOf(pattern: String, more: CategoryBuilder<Thing>.() -> Unit = {}): String? {
+            val project = kfgProject("Test", dir.path, dir.path, pixelsPerUnit = 1f) {
+                category<Thing>("Things", pattern, newFromImage = "*") {
+                    stillImage(Thing::image)
+                    more()
+                }
+            }
+            return assertNotNull(project.categories.single().newObject)("bob", "rock", emptyList())?.file
+        }
+
+        assertEquals("thing/bob.cfg", fileOf("thing/*.cfg"))
+        assertEquals("things.cfg", fileOf("things.cfg"))
+        assertFailsWith<IllegalArgumentException> { fileOf("**.cfg") }
+        assertFailsWith<IllegalArgumentException> { fileOf("*.cfg") { objectName { it.image } } }
     }
 
     private fun thingProject(pixelsPerUnit: Float = 1f, build: CategoryBuilder<Thing>.() -> Unit = {}) =

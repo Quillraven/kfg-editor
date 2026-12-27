@@ -23,7 +23,6 @@ public class LoadedProject internal constructor(
 
     private val gone = mutableStateListOf<EditorObject>()
 
-    /** The removed objects that are still in their files. */
     internal val removed: List<EditorObject>
         get() = gone.filter { it.isInFile }
 
@@ -60,7 +59,6 @@ public fun KfgProject.load(): LoadedProject {
             }
         }
     }
-    // a typed name is the key of its object, so the game cannot tell two of the same name apart
     objects.filter { it.category.nameField != null }
         .groupBy { it.category to it.name }
         .filterValues { it.size > 1 }
@@ -69,27 +67,20 @@ public fun KfgProject.load(): LoadedProject {
     return LoadedProject(this, objects, problems)
 }
 
-/** Returns the files in [cfgDir] that match the patterns of this category, sorted by name. */
 internal fun Category<*>.files(cfgDir: File): List<File> {
-    val matchers = filePatterns.map { FileSystems.getDefault().getPathMatcher("glob:$it") }
+    val matcher = FileSystems.getDefault().getPathMatcher("glob:$filePattern")
     return cfgDir.walkTopDown()
-        .filter { file -> file.isFile && matchers.any { it.matches(file.relativeTo(cfgDir).toPath()) } }
+        .filter { file -> file.isFile && matcher.matches(file.relativeTo(cfgDir).toPath()) }
         .sortedBy { it.name }
         .toList()
 }
 
-/** The objects of the [file], which holds one object or a list of them. */
 private fun <T : Any> Category<T>.readFile(file: File): List<EditorObject> {
     val json = Json.parseToJsonElement(file.readText())
     val items = json as? JsonArray ?: listOf(json)
     return items.map { EditorObject(this, file, isInList = json is JsonArray, read(file, it)) }
 }
 
-/**
- * The content of an object of the [file] with this [source] json. Its [ObjectContent.json] is the one that saving
- * writes, without default values. Required values that the user can enter may be [missing][ObjectContent.missing].
- * Otherwise, it fails with an [IllegalArgumentException] if the config class cannot have it.
- */
 internal fun <T : Any> Category<T>.read(file: File, source: JsonElement): ObjectContent {
     val missing = (source as? JsonObject)?.let(properties::placeholders)?.keys.orEmpty()
     val value = decode(source)
@@ -110,7 +101,6 @@ internal fun <T : Any> Category<T>.read(file: File, source: JsonElement): Object
     )
 }
 
-/** The value of this [json], with placeholders for required values that the user still has to enter. */
 internal fun <T : Any> Category<T>.decode(json: JsonElement): T {
     val complete = if (json is JsonObject) JsonObject(properties.placeholders(json) + json) else json
     return Json.decodeFromJsonElement(serializer, complete)

@@ -38,7 +38,6 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
-/** The properties of the object in the groups of its category. Values that the file does not have are muted. */
 @Composable
 internal fun PropertyPanel(state: EditorState, obj: EditorObject) {
     obj.propertyGroups.forEach { group ->
@@ -50,7 +49,6 @@ internal fun PropertyPanel(state: EditorState, obj: EditorObject) {
                     modifier = Modifier.padding(start = 12.dp, end = 12.dp, bottom = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(7.dp),
                 ) {
-                    // the fields of another object must not keep what was typed
                     group.properties.forEach { key(obj, it.name) { PropertyRow(state, it) } }
                 }
             }
@@ -67,7 +65,6 @@ private fun GroupHeader(group: PropertyGroup, isOpen: Boolean, onClick: () -> Un
     ) {
         Text(group.name, fontWeight = FontWeight.SemiBold)
         Spacer(Modifier.weight(1f))
-        // also shown while the group is closed, so that nobody has to search for it
         val missing = group.properties.count { it.isRequired && !it.isSet }
         if (missing > 0) Text("$missing required", color = EditorTheme.colors.error)
         MutedText("${group.properties.count { it.isSet }} of ${group.properties.size} set")
@@ -103,15 +100,9 @@ private fun PropertyRow(state: EditorState, property: Property) {
     }
 }
 
-/** The name of the property for a reader, with a star if it is required. */
 private val Property.label: String
     get() = if (isRequired) "${name.toLabel()} *" else name.toLabel()
 
-/**
- * The editor for a single [value] of the config class [type]: a checkbox, a menu for enums and [options], or a text
- * field. [onChange] gets null to unset the value. Other types are only shown. A field that [isRequired] is marked while
- * it is empty.
- */
 @Composable
 private fun ValueEditor(
     description: String,
@@ -127,7 +118,6 @@ private fun ValueEditor(
     val content = (value as? JsonPrimitive)?.takeIf { it !is JsonNull }?.content
     val choices = if (type.kind == SerialKind.ENUM) type.elementNames.toList() else options
     when {
-        // an empty checkbox would look like a "no"
         type.kind == PrimitiveKind.BOOLEAN && isRequired && content == null -> Row(
             modifier = modifier,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -195,7 +185,6 @@ private fun SerialDescriptor.parse(text: String): JsonPrimitive? = when (kind) {
     else -> null
 }
 
-/** The items of a list with a button to add and one per item to remove it. Items of a class have a row per field. */
 @Composable
 private fun ListProperty(state: EditorState, property: Property) {
     val (name, type, value) = property
@@ -259,7 +248,6 @@ private fun SerialDescriptor.newItem(options: List<String>?): JsonElement = when
     else -> JsonPrimitive(1)
 }
 
-/** This value of the config class [type] for a reader: `Yes`, `2.5`, `Fire damage`, or `–` for no value. */
 internal fun JsonElement?.toText(type: SerialDescriptor): String = when (this) {
     null, JsonNull -> "–"
     is JsonArray -> if (isEmpty()) "–" else joinToString { it.toText(type.getElementDescriptor(0)) }

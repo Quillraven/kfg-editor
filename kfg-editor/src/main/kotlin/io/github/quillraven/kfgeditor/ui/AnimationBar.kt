@@ -34,7 +34,6 @@ import io.github.quillraven.kfgeditor.config.EditorObject
 
 private val MENU_WIDTH = 440.dp
 
-/** Chooses the animation type and the direction; a category with a single one of them has no choice. */
 @Composable
 internal fun AnimationBar(state: EditorState, obj: EditorObject) {
     Row(
@@ -43,7 +42,6 @@ internal fun AnimationBar(state: EditorState, obj: EditorObject) {
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        // takes the width that the button leaves and wraps the direction picker if the two do not fit next to each other
         FlowRow(
             modifier = Modifier.weight(1f),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -124,7 +122,6 @@ private fun TypeMenu(state: EditorState, obj: EditorObject, animations: Animatio
     }
 }
 
-/** Takes the place of the preview for an animation or a direction without frames. */
 @Composable
 internal fun EmptyAnimation(state: EditorState, obj: EditorObject, modifier: Modifier = Modifier) {
     val sources = obj.animations.keys.filter { it != state.animation }
@@ -151,7 +148,6 @@ internal fun EmptyAnimation(state: EditorState, obj: EditorObject, modifier: Mod
     }
 }
 
-/** A letter for every direction, highlighted if the animation [type] has it. */
 @Composable
 private fun Coverage(obj: EditorObject, type: String?, directions: List<String>) {
     if (directions.size < 2) return
@@ -176,7 +172,6 @@ private fun Coverage(obj: EditorObject, type: String?, directions: List<String>)
 
 @Composable
 private fun DirectionPicker(state: EditorState, obj: EditorObject, directions: List<String>) {
-    // a direction without frames can be chosen if frames can be created for it
     val existing = when (obj.category.animations?.canCreateFrames) {
         true -> directions.toSet()
         else -> obj.animations[state.animation]?.keys.orEmpty()
@@ -226,5 +221,4 @@ private fun DirectionButton(
     ) { Text(label) }
 }
 
-/** `UP_LEFT` as `UL`. */
 private fun String.initials(): String = split('_').joinToString("") { it.take(1) }

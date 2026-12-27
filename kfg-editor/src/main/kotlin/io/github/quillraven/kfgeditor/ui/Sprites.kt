@@ -50,7 +50,6 @@ private fun IntRect.union(other: IntRect) = IntRect(
     maxOf(bottom, other.bottom),
 )
 
-/** The part [bounds] of the sprite [name], by default its visible one, as large as it fits. */
 @Composable
 internal fun SpriteThumbnail(name: String, modifier: Modifier = Modifier, bounds: IntRect? = null) {
     val sprite = LocalSprites.current[name] ?: return Canvas(modifier) {}
@@ -59,7 +58,6 @@ internal fun SpriteThumbnail(name: String, modifier: Modifier = Modifier, bounds
 }
 
 private fun DrawScope.drawFitted(image: ImageBitmap, source: IntRect) {
-    // small sprites stay recognizable as such next to large ones
     val maxScale = 3f * density
     val scale = min(min(size.width / source.width, size.height / source.height), maxScale)
     val target = IntSize((source.width * scale).roundToInt(), (source.height * scale).roundToInt())

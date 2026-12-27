@@ -11,24 +11,20 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.round
 import kotlin.math.min
 
-/** Where the stage draws a sprite: its top left corner [origin] and the size of a sprite pixel. */
 internal class SpritePlacement(val origin: IntOffset, val scale: Int) {
     fun toStage(x: Float, y: Float) = Offset(origin.x + x * scale, origin.y + y * scale)
 }
 
 internal class StageViewState {
-    /** The screen pixels per sprite pixel, or null to fit the sprite into the stage. */
     var zoom by mutableStateOf<Int?>(null)
         private set
 
-    /** The screen pixels from the center of the stage to the center of the sprite. */
     var pan by mutableStateOf(Offset.Zero)
         private set
     val isChanged: Boolean by derivedStateOf { zoom != null || pan != Offset.Zero }
 
     private var stageSize by mutableStateOf(IntSize.Zero)
 
-    /** The screen pixels around a fitted sprite, and of a moved one that stay on the stage. */
     private var margin by mutableIntStateOf(0)
 
     fun resize(stageSize: IntSize, margin: Int) {
@@ -50,15 +46,10 @@ internal class StageViewState {
         return SpritePlacement(centered + pan.round(), scale)
     }
 
-    /** Moves the view by the [movement]; a part of the sprite's area, as wide as the margin, stays on the stage. */
     fun moveBy(movement: Offset, size: IntSize) {
         pan = limit(pan + movement, size)
     }
 
-    /**
-     * Zooms by [steps] screen pixels per sprite pixel. The point at [anchor], in screen pixels from the center of the
-     * stage, keeps its place.
-     */
     fun zoomBy(steps: Int, size: IntSize, anchor: Offset = Offset.Zero) {
         val oldZoom = scale(size)
         val newZoom = (oldZoom + steps).coerceIn(ZOOM_RANGE)

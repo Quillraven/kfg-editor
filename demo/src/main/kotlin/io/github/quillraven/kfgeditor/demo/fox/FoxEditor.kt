@@ -8,12 +8,6 @@ import io.github.quillraven.kfgeditor.ui.runKfgEditor
 
 fun main(): Unit = runKfgEditor(project = foxProject(), icon = "fox_icon.png")
 
-/**
- * The editor of a small platformer. It shows
- * - characters: one file per object, animations without directions and hitboxes per frame
- * - items: several animated objects in one file, listed by name
- * - props: several objects in one file, each with a still image
- */
 fun foxProject(): KfgProject = kfgProject(
     title = "Fox demo",
     cfgDir = "assets/fox/cfg",
@@ -27,54 +21,47 @@ fun foxProject(): KfgProject = kfgProject(
         rect(PropCfg::collisionBox)
     }
 
-    category<CharacterCfg>("Characters", "character/*.cfg") {
+    category<CharacterCfg>("Characters", "character/*.cfg", newFromFolder = "characters/*") {
         shapes(hitbox, collision)
-        // Which fields the timeline reads and writes. A frame shows the file sprite/<atlasKey>/<image>.png.
         animations(CharacterCfg::animations) {
-            folder(CharacterCfg::atlasKey)
+            folder(CharacterCfg::imageFolder)
             image(FrameCfg::image)
             duration(FrameCfg::duration)
         }
-        // Creates a character from a folder of images: atlasKey is the folder, size comes from the image, and files like
-        // run_0.png, run_1.png become the animation RUN. Fields without a default value (life) are red until they are entered.
-        // only top-level folders like fox/, so that the ones in items/ are not offered as characters
-        newObject("character/{name}.cfg", folders = "*")
         group("General") { +CharacterCfg::life }
         group("Physics") {
             +CharacterCfg::maxSpeed
             +CharacterCfg::jumpImpulse
         }
         group("AI") { +CharacterCfg::proximityRange }
-        hide(CharacterCfg::atlasKey) // set by newObject and not meant to be edited; hiding only affects the panel
+        hide(CharacterCfg::imageFolder)
         size(CharacterCfg::size)
     }
 
-    category<ItemCfg>("Items", "items.cfg") {
+    category<ItemCfg>("Items", "items.cfg", newFromFolder = "items/*") {
         isGrid = true
         shapes(collision)
         objectName(ItemCfg::name)
         animations(ItemCfg::animations) {
-            folder(ItemCfg::atlasKey)
+            folder(ItemCfg::imageFolder)
             image(FrameCfg::image)
             duration(FrameCfg::duration)
-            types(AnimationType.IDLE) // items only idle, so the other animations are not offered
+            types(AnimationType.IDLE)
         }
-        newObject("items.cfg", folders = "items/*")
         group("Reward") {
             +ItemCfg::healing
             +ItemCfg::score
         }
-        hide(ItemCfg::atlasKey)
+        hide(ItemCfg::imageFolder)
         size(ItemCfg::size)
     }
 
-    category<PropCfg>("Props", "props.cfg") {
+    category<PropCfg>("Props", "props.cfg", newFromImage = "props/*") {
         isGrid = true
         shapes(collision)
         objectName(PropCfg::name)
-        stillImage(PropCfg::atlasKey)
-        hide(PropCfg::atlasKey)
+        stillImage(PropCfg::imagePath)
+        hide(PropCfg::imagePath)
         size(PropCfg::size)
-        newObject("props.cfg", images = "props/*")
     }
 }

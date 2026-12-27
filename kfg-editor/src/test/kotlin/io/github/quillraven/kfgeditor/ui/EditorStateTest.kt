@@ -74,7 +74,6 @@ class EditorStateTest {
 
     @Test
     fun `a point is picked by a click next to it`() {
-        // the body is at (1, 1)
         val hero = HERO_FILE.second.replace(""""body": { "x": 0, "y": 0""", """"body": { "x": 1, "y": 1""")
         dir.resolve("hero.cfg").writeText(hero)
         val project = kfgProject("Test", dir.path, dir.path, pixelsPerUnit = 10f) {

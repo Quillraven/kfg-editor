@@ -52,7 +52,6 @@ internal const val SEARCH_TAG = "search"
 private val EditorObject.displayName: String
     get() = if (isChanged) "• $name" else name
 
-/** The search and the objects of the current tab, or of every tab while searching. */
 @Composable
 internal fun ObjectList(state: EditorState, settings: EditorSettings, modifier: Modifier = Modifier) {
     val (isSearching) = state
@@ -82,11 +81,9 @@ internal fun ObjectList(state: EditorState, settings: EditorSettings, modifier: 
         }
 
         val shown = if (isSearching) state.project.categories else listOf(state.category)
-        // another category starts at the top
         val scroll = key(shown) { rememberLazyGridState() }
         Box(Modifier.weight(1f)) {
             LazyVerticalGrid(
-                // as many columns as fit; a row or a header takes all of them
                 columns = GridCells.Adaptive(84.dp),
                 state = scroll,
                 contentPadding = PaddingValues(start = 6.dp, top = 6.dp, end = 12.dp, bottom = 12.dp),
@@ -137,7 +134,6 @@ private fun SearchField(state: EditorState, modifier: Modifier) {
     )
 }
 
-/** Switches the list of the [category] between rows and a grid; the icon shows the view that a click opens. */
 @Composable
 private fun ViewToggle(category: Category<*>, settings: EditorSettings, isEnabled: Boolean) {
     val isGrid = settings.isGrid(category)
@@ -163,7 +159,6 @@ private fun ObjectRow(obj: EditorObject, state: EditorState) {
                 ShapeSign(role, Geometry.RECT)
                 MutedText(role.name)
             }
-            // the space stays, so that the row does not change under the pointer
             Box(Modifier.size(24.dp)) {
                 if (isSelected || isHovered) DeleteButton(onClick = { state.askToDelete(obj) })
             }
@@ -180,7 +175,6 @@ private fun DeleteButton(onClick: () -> Unit) {
     }
 }
 
-/** Offers to delete the [obj] on a right click. */
 @Composable
 private fun DeleteMenu(obj: EditorObject, state: EditorState, content: @Composable () -> Unit) {
     ContextMenuArea(items = { listOf(ContextMenuItem("Delete…") { state.askToDelete(obj) }) }, content = content)

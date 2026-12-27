@@ -12,10 +12,6 @@ import io.github.quillraven.kfgeditor.project.Category
 import java.util.prefs.Preferences
 import kotlin.enums.enumEntries
 
-/**
- * What the stage draws behind a sprite: the [color], in a checkerboard with [secondColor] if they differ. The pixel
- * grid has the color [grid].
- */
 internal enum class StageBackground(val color: Color, val grid: Color, val secondColor: Color = color) {
     DARK(Color(0xff1e1b20), grid = Color(0xff29252c)),
     GRAY(Color(0xff808080), grid = Color(0xff8e8e8e)),
@@ -28,10 +24,6 @@ private inline fun <reified E : Enum<E>> Preferences.getEnum(key: String, defaul
     return enumEntries<E>().firstOrNull { it.name == name } ?: default
 }
 
-/**
- * The look of the editor, which is kept between two starts: in [global] what applies to every project, in [project]
- * what only applies to the current one.
- */
 internal class EditorSettings(private val global: Preferences, private val project: Preferences) {
     var isDarkTheme by mutableStateOf(global.getBoolean(DARK_THEME, true))
         private set
@@ -41,7 +33,6 @@ internal class EditorSettings(private val global: Preferences, private val proje
         private set
     private val gridViews = mutableStateMapOf<String, Boolean>()
 
-    /** Whether the [category] is listed as a grid, which is its own default until the user chooses. */
     fun isGrid(category: Category<*>): Boolean =
         gridViews[category.name] ?: project.getBoolean(GRID_VIEW + category.name, category.isGrid)
 

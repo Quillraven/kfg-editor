@@ -37,9 +37,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import java.io.File
 import java.io.IOException
-import java.nio.file.FileSystems
 
-/** Stands for a name that is not typed yet. */
 private const val NEW_NAME = "new"
 
 private val FILE_NAME = Regex("[A-Za-z0-9_-]+")
@@ -51,7 +49,6 @@ internal class ObjectEditing(private val state: EditorState) {
     val hasChanges: Boolean
         get() = state.loaded.objects.any { it.isChanged } || state.loaded.removed.isNotEmpty()
 
-    /** Whether there is something to save and no required value is missing. */
     val canSave: Boolean
         get() = hasChanges && state.loaded.objects.all { it.content.missing.isEmpty() }
 
@@ -61,10 +58,6 @@ internal class ObjectEditing(private val state: EditorState) {
     private val list: FrameList?
         get() = state.animation?.takeIf { state.frames.isNotEmpty() }?.let { FrameList(it, state.direction) }
 
-    /**
-     * Replaces the json of the selected object with the one that [change] returns. Edits with the same [mergeKey] that
-     * follow each other are undone at once. An edit that the config cannot have becomes the [error].
-     */
     private fun edit(mergeKey: Any? = null, change: (Category<*>, JsonObject) -> JsonObject?) {
         val obj = state.selected ?: return
         val before = obj.content
@@ -83,7 +76,6 @@ internal class ObjectEditing(private val state: EditorState) {
         state.keepFrameInRange()
     }
 
-    /** Removes the [obj] from the editor; saving removes it from its file. */
     fun deleteObject(obj: EditorObject) {
         val index = state.loaded.objects.indexOf(obj)
         if (index < 0) return
@@ -114,7 +106,6 @@ internal class ObjectEditing(private val state: EditorState) {
         restore(change.obj, after)
     }
 
-    /** Removes the [obj]; if it is the open one, the one that takes its place in the list opens. */
     private fun remove(obj: EditorObject) {
         val index = state.objectsOfAll(obj.category).indexOf(obj)
         state.loaded.remove(obj)
@@ -128,7 +119,6 @@ internal class ObjectEditing(private val state: EditorState) {
     private fun restore(obj: EditorObject, content: ObjectContent) {
         if (state.selected != obj) state.open(obj)
         obj.content = content
-        // the ids of the selected shapes may stand for other ones now
         selection.clear()
         state.pause()
         error = null
@@ -150,7 +140,6 @@ internal class ObjectEditing(private val state: EditorState) {
         return true
     }
 
-    /** Sets the [bounds], in config units, of the [shape]; null removes it. */
     fun setShape(shape: Shape, bounds: Bounds?, mergeKey: Any? = null) {
         val list = list
         val index = state.frameIdx
@@ -160,7 +149,6 @@ internal class ObjectEditing(private val state: EditorState) {
         if (bounds == null) selection.clear()
     }
 
-    /** Applies the [drag] after the mouse moved by [dx] and [dy] sprite pixels since it started. */
     fun drag(drag: ShapeDrag, dx: Float, dy: Float) {
         val (shapes, handle, spriteHeight) = drag
         shapes.forEach { [shape, bounds] ->
@@ -176,17 +164,12 @@ internal class ObjectEditing(private val state: EditorState) {
         selection.clear()
     }
 
-    /**
-     * Adds a shape of the [role] and the geometry of [field] in it, with [bounds] in config units, to the current frame
-     * or, if it is no frame shape, to the object.
-     */
     fun addShape(role: ShapeRole, field: ShapeField, bounds: Bounds) {
         val obj = state.selected ?: return
         val isFrameShape = field.owner == obj.category.animations?.frameDescriptor
         if (isFrameShape && state.frame == null) return
 
         val used = state.shapes.count { it.id.field == field.name && it.id.isFrameShape == isFrameShape }
-        // a single field has at most one shape, which a new one replaces
         val id = ShapeId(field.name, if (field.isList) used else 0, isFrameShape)
         val list = list
         val index = state.frameIdx
@@ -195,13 +178,8 @@ internal class ObjectEditing(private val state: EditorState) {
         selection.select(setOf(id))
     }
 
-    /**
-     * Gives the current frame and the object the copied shapes. They replace the ones that are stored in the same
-     * fields, so that e.g. a frame never gets a second hurtbox. Shapes that cannot be here are left out.
-     */
     fun paste() {
         val obj = state.selected ?: return
-        // another category can have its own role of the same name, e.g. for a field of its config class
         val roles = obj.category.shapeRoles.associateBy { it.name }
         val pasted = selection.copied.mapNotNull { copy ->
             val role = roles[copy.role.name] ?: return@mapNotNull null
@@ -229,7 +207,6 @@ internal class ObjectEditing(private val state: EditorState) {
         edit { category, json -> category.withShapesOnAllFrames(json, list, index) }
     }
 
-    /** Moves the current frame by [offset] places, beyond one end of the animation to the other one. */
     fun moveFrame(offset: Int) {
         val list = list ?: return
         val from = state.frameIdx
@@ -258,10 +235,6 @@ internal class ObjectEditing(private val state: EditorState) {
         edit { category, json -> category.withImage(json, list, index, frame) }
     }
 
-    /**
-     * Inserts a frame without shapes that shows the [sprite] after the current one. It is the first one if the
-     * animation or the direction is not created yet.
-     */
     fun addFrame(sprite: String) {
         val obj = state.selected ?: return
         val type = state.animation ?: return
@@ -278,10 +251,6 @@ internal class ObjectEditing(private val state: EditorState) {
         state.showFrame(index + 1)
     }
 
-    /**
-     * Creates the animation [type] with the images that show it, in all directions that have some. Without such
-     * images, nothing happens.
-     */
     fun createFromImages(type: String) {
         val obj = state.selected ?: return
         val frames = obj.category.framesFromImages(obj.content, type)
@@ -312,7 +281,6 @@ internal class ObjectEditing(private val state: EditorState) {
             .groupBy({ it.first }, { it.second })
     }
 
-    /** Fills the directions that the current animation does not have with the frames of the [source] one. */
     fun copyAnimation(source: String) {
         val obj = state.selected ?: return
         val type = state.animation ?: return
@@ -325,7 +293,6 @@ internal class ObjectEditing(private val state: EditorState) {
     private fun createFrames(obj: EditorObject, type: String, frames: Map<String, List<JsonObject>>) {
         state.pause()
         edit { category, json -> category.withAnimation(json, type, frames) }
-        // the current direction may still have no frames
         if (state.direction !in obj.animations[type]?.keys.orEmpty()) return
 
         state.showFrame(0)
@@ -334,7 +301,6 @@ internal class ObjectEditing(private val state: EditorState) {
     fun newObjectSprites(category: Category<*>): List<String> {
         val names = state.objectsOfAll(category).map { it.name }.toSet()
         return state.spriteNames.filter { sprite ->
-            // whether a typed name is free shows once the user typed it
             if (category.needsName) {
                 return@filter category.newObject?.invoke(NEW_NAME, sprite, state.spriteNames) != null
             }
@@ -344,7 +310,6 @@ internal class ObjectEditing(private val state: EditorState) {
         }
     }
 
-    /** Adds an object of the [category] that shows the [sprite]; returns why it cannot, or null. */
     fun createObject(category: Category<*>, name: String, sprite: String): String? {
         if (category.needsName && !FILE_NAME.matches(name)) return "A name needs letters, digits, - or _"
         if (category.nameField != null && state.objectsOfAll(category).any { it.name == name }) {
@@ -357,13 +322,9 @@ internal class ObjectEditing(private val state: EditorState) {
             return e.message
         }
         val [file, content] = created ?: return "No object can be made of $sprite"
-        val problem = category.fileProblem(file)
-        if (problem != null) return problem
 
-        // an existing list file gets the object, a new file holds only this one
         val inFile = (state.loaded.objects + state.loaded.removed).firstOrNull { it.file == file }
         if (inFile != null && !inFile.isInList) return "${file.name} already exists"
-        // a list stays in its file after the last of its objects is deleted
         if (inFile == null && file.exists() && !file.holdsEmptyList()) return "${file.name} already exists"
 
         val isInList = inFile != null || !category.isNamedByFile
@@ -388,7 +349,6 @@ internal class ObjectEditing(private val state: EditorState) {
         }
 
         val content = read(file, json)
-        // a value that cannot be derived yet stays as it is and is listed as a problem
         val derived = try {
             derive(valueOf(content), state.project.spriteSize(content.sprite))
         } catch (_: IllegalArgumentException) {
@@ -396,12 +356,6 @@ internal class ObjectEditing(private val state: EditorState) {
         }
         val derivedJson = Json.encodeToJsonElement(serializer, derived) as JsonObject
         return file to read(file, JsonObject(derivedJson - content.missing))
-    }
-
-    private fun Category<*>.fileProblem(file: File): String? {
-        val path = file.relativeTo(state.project.cfgDir).toPath()
-        val isMatch = filePatterns.any { FileSystems.getDefault().getPathMatcher("glob:$it").matches(path) }
-        return if (isMatch) null else "The file name must match ${filePatterns.joinToString()}"
     }
 
     fun duplicateFrame() {
@@ -419,7 +373,6 @@ internal class ObjectEditing(private val state: EditorState) {
         val index = state.frameIdx
         state.pauseAt(index)
         edit { category, json -> category.withoutFrame(json, list, index) }
-        // another frame is at this index now
         selection.clear()
     }
 
@@ -436,7 +389,6 @@ internal class ObjectEditing(private val state: EditorState) {
 
     fun setTotalMillis(millis: Int, mergeKey: Any? = null) {
         val list = list ?: return
-        // every frame needs a length
         if (millis < state.frames.size) return
 
         // scaling what a previous key press scaled would lose the proportions, e.g. of "15" on the way to "1500"
@@ -444,7 +396,6 @@ internal class ObjectEditing(private val state: EditorState) {
         edit(mergeKey) { category, json -> category.withTotalMillis(original ?: json, list, millis) }
     }
 
-    /** Sets the value of the [property]; null removes it from the file, so that it has its default. */
     fun setProperty(property: Property, value: JsonElement?, mergeKey: Any? = null) {
         edit(mergeKey) { category, json -> category.withProperty(json, property.path, value) }
     }

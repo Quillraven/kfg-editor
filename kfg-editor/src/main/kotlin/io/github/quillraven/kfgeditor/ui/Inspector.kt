@@ -17,7 +17,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
@@ -38,7 +37,6 @@ private val BUTTON_GAPS = Arrangement.spacedBy(6.dp)
 
 @Composable
 internal fun Inspector(state: EditorState, obj: EditorObject, modifier: Modifier = Modifier) {
-    // another object starts at the top
     val scroll = key(obj) { rememberScrollState() }
     Box(modifier.background(EditorTheme.colors.panel)) {
         Column(Modifier.verticalScroll(scroll).padding(end = 8.dp)) {
@@ -54,7 +52,6 @@ private fun ShapePanel(state: EditorState, obj: EditorObject) {
     val sprite = LocalSprites.current[state.frame?.sprite ?: obj.sprite] ?: return
     val [spriteWidth, spriteHeight] = sprite.image.width to sprite.image.height
     val boundsOf = { shape: Shape -> state.project.toPixels(shape.bounds, spriteHeight) }
-    // a new shape covers the middle of the sprite
     val add = { role: ShapeRole, field: ShapeField ->
         val width = (spriteWidth / 2).toFloat()
         val height = if (field.geometry == Geometry.CIRCLE) width else (spriteHeight / 2).toFloat()
@@ -73,7 +70,6 @@ private fun ShapePanel(state: EditorState, obj: EditorObject) {
         state.frame?.let { (shapes, sprite) ->
             PanelGroup("Frame ${state.frameIdx + 1}", sprite.substringAfterLast('/')) {
                 shapes.forEach { ShapeRow(state, it, boundsOf(it)) }
-                // the panel keeps its height while the animation plays
                 val rows = state.frames.maxOf { it.shapes.size }.coerceAtLeast(1)
                 repeat(rows - shapes.size) { index ->
                     Box(Modifier.height(ROW_HEIGHT), contentAlignment = Alignment.CenterStart) {
@@ -93,14 +89,12 @@ private fun ShapePanel(state: EditorState, obj: EditorObject) {
         PanelGroup("Whole object") {
             obj.shapes.forEach { ShapeRow(state, it, boundsOf(it)) }
             if (obj.shapes.isEmpty()) MutedText("No shapes.")
-            // a single field with a shape has no room for another one
             AddButtons(objectFields.filter { [_, field] -> obj.shapes.none { it.id.field == field.name } }, add)
         }
         SelectionPanel(state, obj, sprite)
     }
 }
 
-/** Edits the selected shapes. It keeps its size without a selection, so that selecting moves nothing below it. */
 @Composable
 private fun SelectionPanel(state: EditorState, obj: EditorObject, sprite: Sprite) {
     val spriteHeight = sprite.image.height
@@ -117,7 +111,6 @@ private fun SelectionPanel(state: EditorState, obj: EditorObject, sprite: Sprite
             BoundsFields(state, shape, bounds, spriteHeight)
         }
         Row(horizontalArrangement = BUTTON_GAPS) {
-            // a point has no size to fit
             val sized = shape?.takeIf { it.geometry != Geometry.POINT }
             EditorButton(
                 onClick = {
@@ -139,18 +132,15 @@ private fun SelectionPanel(state: EditorState, obj: EditorObject, sprite: Sprite
 private fun AddButtons(fields: List<Pair<ShapeRole, ShapeField>>, add: (ShapeRole, ShapeField) -> Unit) {
     FlowRow(horizontalArrangement = BUTTON_GAPS, verticalArrangement = BUTTON_GAPS) {
         fields.forEach { [role, field] ->
-            // the geometry tells the fields of a role apart
             val kind = if (role.fields.size > 1) " ${field.geometry.name.lowercase()}" else ""
             EditorButton(onClick = { add(role, field) }) { Text("+ ${role.name}$kind") }
         }
     }
 }
 
-/** The position and size of the [shape] with [bounds] in pixels; empty and disabled without a shape. */
 @Composable
 private fun BoundsFields(state: EditorState, shape: Shape?, bounds: Bounds?, spriteHeight: Int) {
     val sized = bounds?.takeIf { shape?.geometry != Geometry.POINT }
-    // a circle stays round
     val isCircle = shape?.geometry == Geometry.CIRCLE
     val change = { newBounds: Bounds, mergeKey: Any ->
         if (shape != null) state.editing.setShape(shape, state.project.toUnits(newBounds, spriteHeight), mergeKey)
@@ -236,5 +226,4 @@ private fun ShapeRow(state: EditorState, shape: Shape, bounds: Bounds) {
     }
 }
 
-/** This number of pixels with up to two decimals, e.g. `12` or `7.5`. */
 internal fun Float.toPixelText(): String = "%.2f".format(Locale.ROOT, this).trimEnd('0').trimEnd('.')

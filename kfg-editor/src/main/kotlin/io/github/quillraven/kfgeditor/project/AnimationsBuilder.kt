@@ -40,7 +40,7 @@ public class AnimationsBuilder<T, A : Enum<A>, D : Enum<D>, F> @PublishedApi int
     /**
      * The field with the folder of an object's images. By default, the images are in the sprite folder itself.
      *
-     * Example: `folder(CharacterCfg::atlasKey)`
+     * Example: `folder(CharacterCfg::imageFolder)`
      */
     public fun folder(field: KProperty1<T, String>) {
         folderOf = field
@@ -128,7 +128,6 @@ public class AnimationsBuilder<T, A : Enum<A>, D : Enum<D>, F> @PublishedApi int
     internal fun build(fieldName: String, framesOf: (T) -> AnimationFrames<F>): Animations<T, F> {
         val image = requireNotNull(imageOf) { "animations of '$fieldName' needs image { }" }
         val duration = requireNotNull(durationField) { "animations of '$fieldName' needs duration()" }
-        // fails for a field that the config does not have
         listOfNotNull(imageField, duration.name).forEach(frameSerializer.descriptor::fieldType)
         val folder = folderOf
         val parse = parser
@@ -151,7 +150,6 @@ public class AnimationsBuilder<T, A : Enum<A>, D : Enum<D>, F> @PublishedApi int
                     val prefix = folder(obj).let { if (it.isEmpty()) "" else "$it/" }
                     path.takeIf { it.startsWith(prefix) }
                         ?.let { create(it.removePrefix(prefix)) }
-                        // the frame must show the image again, e.g. not one of a subfolder
                         ?.takeIf { isSameSprite(pathOf(obj, it), path) }
                         ?.let { Json.encodeToJsonElement(frameSerializer, it) as JsonObject }
                 }
@@ -167,7 +165,6 @@ public class AnimationsBuilder<T, A : Enum<A>, D : Enum<D>, F> @PublishedApi int
     private fun nameOf(direction: D?): String =
         if (direction == null) NO_DIRECTION else requireNotNull(directionDescriptor).serialName(direction)
 
-    /** Creates frames by setting the image and duration fields, or null if the frame class requires more. */
     private fun frameFromField(image: String, duration: String): ((String) -> F?)? {
         if (frameSerializer.descriptor.requiredFields().any { it != image && it != duration }) return null
 

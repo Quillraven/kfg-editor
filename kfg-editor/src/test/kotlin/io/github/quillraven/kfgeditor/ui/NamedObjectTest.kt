@@ -23,10 +23,9 @@ class NamedObjectTest {
     }
 
     private fun project(content: String) = kfgProject("Test", dir.path, dir.path, pixelsPerUnit = 1f) {
-        category<Pickup>("Pickups", "pickups.cfg") {
+        category<Pickup>("Pickups", "pickups.cfg", newFromImage = "*") {
             stillImage(Pickup::image)
             objectName(Pickup::name)
-            newObject("pickups.cfg", images = "*")
         }
     }.also {
         dir.resolve("gem.png").createNewFile()

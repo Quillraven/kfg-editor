@@ -9,10 +9,8 @@ import io.github.quillraven.kfgeditor.config.Shape
 import io.github.quillraven.kfgeditor.config.ShapeId
 import io.github.quillraven.kfgeditor.config.ShapeRole
 
-/** How many sprite pixels next to a point a click still picks it. */
 private const val POINT_PICK_MARGIN = 2f
 
-/** A drag of the [handle] of [shapes], each with its bounds in sprite pixels when the drag started. */
 internal class ShapeDrag(val shapes: List<Pair<Shape, Bounds>>, val handle: Handle, val spriteHeight: Int)
 
 internal class ShapeSelection(private val state: EditorState) {
@@ -30,7 +28,6 @@ internal class ShapeSelection(private val state: EditorState) {
     val visible: List<Shape>
         get() = state.shapes.filter { it.role !in hiddenRoles }
 
-    /** Selects the shapes with these [ids], also ones that are about to be added. */
     fun select(ids: Set<ShapeId>) {
         this.ids = ids
     }
@@ -39,7 +36,6 @@ internal class ShapeSelection(private val state: EditorState) {
         ids = emptySet()
     }
 
-    /** Ends the selection of the frame shapes, as their ids stand for other ones on another frame. */
     fun dropFrameShapes() {
         ids = ids.filterNot { it.isFrameShape }.toSet()
     }
@@ -49,7 +45,6 @@ internal class ShapeSelection(private val state: EditorState) {
         ids = setOfNotNull(shape?.id)
     }
 
-    /** Selects all visible shapes that the [area], in pixels of a sprite that is [spriteHeight] high, touches. */
     fun selectArea(area: Bounds, spriteHeight: Int) {
         state.pause()
         ids = visible
@@ -62,10 +57,6 @@ internal class ShapeSelection(private val state: EditorState) {
         selected.takeIf { it.isNotEmpty() }?.let { copied = it }
     }
 
-    /**
-     * Selects a shape at this pixel of a sprite that is [spriteHeight] pixels high, the smallest one first. Again at
-     * the same place, it selects the next one below.
-     */
     fun pick(x: Float, y: Float, spriteHeight: Int) {
         val hits = visible
             .map { it to state.project.toPixels(it.bounds, spriteHeight) }
@@ -77,11 +68,6 @@ internal class ShapeSelection(private val state: EditorState) {
         select(if (hits.isEmpty()) null else hits[(hits.indexOf(single) + 1) % hits.size])
     }
 
-    /**
-     * What a drag from this pixel changes: the selected shapes if it starts on one of them, even below others,
-     * otherwise the smallest shape there, which it selects. Returns null next to all shapes. [reach] is how many
-     * pixels from a handle still count; only a single selected shape is resized.
-     */
     fun startDrag(x: Float, y: Float, reach: Float, spriteHeight: Int): ShapeDrag? {
         val candidates = visible
             .sortedBy { it.bounds.area }

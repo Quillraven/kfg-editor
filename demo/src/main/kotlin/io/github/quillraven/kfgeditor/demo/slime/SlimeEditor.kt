@@ -21,21 +21,20 @@ fun slimeProject(): KfgProject = kfgProject(
         rect(PropCfg::collisionBox)
     }
 
-    category<SlimeCfg>("Slimes", "slime/*.cfg") {
+    category<SlimeCfg>("Slimes", "slime/*.cfg", newFromFolder = "slimes/*") {
         shapes(hurtbox, hitbox, collision)
         animations(SlimeCfg::keyFrames) {
-            folder(SlimeCfg::atlasKey)
-            image { "${it.atlasKey}_${it.frameIdx}" }
+            folder(SlimeCfg::imageFolder)
+            image { "${it.imageName}_${it.frameIdx}" }
             duration(KeyFrameCfg::duration)
             newFrame { fileName -> newFrame(fileName) }
         }
-        newObject("slime/{name}.cfg")
         group("Combat") {
             keys(SlimeCfg::stats, Stat.HEALTH, Stat.REGENERATION, Stat.SPEED, Stat.DAMAGE)
             +SlimeCfg::aggroRadius
         }
         group("Loot") { +SlimeCfg::loot }
-        group("Visual") { +SlimeCfg::atlasKey }
+        group("Visual") { +SlimeCfg::imageFolder }
         size(SlimeCfg::size)
         check { cfg ->
             val isWrong = cfg.loot.any { it.minCount > it.maxCount }
@@ -43,15 +42,14 @@ fun slimeProject(): KfgProject = kfgProject(
         }
     }
 
-    category<PropCfg>("Props", "props.cfg") {
+    category<PropCfg>("Props", "props.cfg", newFromImage = "props/*") {
         isGrid = true
         shapes(collision)
-        objectName { it.atlasKey.substringAfterLast('/') }
-        stillImage(PropCfg::atlasKey)
+        objectName { it.imagePath.substringAfterLast('/') }
+        stillImage(PropCfg::imagePath)
         group("General") { +PropCfg::z }
-        hide(PropCfg::atlasKey)
+        hide(PropCfg::imagePath)
         size(PropCfg::size)
-        newObject("props.cfg", images = "props/*")
     }
 }
 

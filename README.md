@@ -32,7 +32,7 @@ data class LootDrop(val item: Item, val chance: Float, val minCount: Int, val ma
 
 @Serializable
 data class KeyFrameCfg(
-    val atlasKey: String,
+    val imageName: String,
     val frameIdx: Int,
     val duration: Float,
     val hurtboxes: List<RectCfg> = emptyList(),
@@ -41,7 +41,7 @@ data class KeyFrameCfg(
 
 @Serializable
 data class SlimeCfg(
-    val atlasKey: String,
+    val imageFolder: String,
     val size: SizeCfg,
     val collisionBox: RectCfg? = null,
     val stats: Map<Stat, Float> = emptyMap(),
@@ -59,8 +59,8 @@ kfgProject("Slime demo", cfgDir, SPRITE_DIR, PIXELS_PER_UNIT) {
     category<SlimeCfg>("Slimes", "slime/*.cfg") {
         shapes(hurtbox, hitbox, collision)
         animations(SlimeCfg::keyFrames) {
-            folder(SlimeCfg::atlasKey)
-            image { "${it.atlasKey}_${it.frameIdx}" }
+            folder(SlimeCfg::imageFolder)
+            image { "${it.imageName}_${it.frameIdx}" }
             duration(KeyFrameCfg::duration)
         }
         group("Combat") {
@@ -68,7 +68,7 @@ kfgProject("Slime demo", cfgDir, SPRITE_DIR, PIXELS_PER_UNIT) {
             +SlimeCfg::aggroRadius
         }
         group("Loot") { +SlimeCfg::loot }
-        group("Visual") { +SlimeCfg::atlasKey }
+        group("Visual") { +SlimeCfg::imageFolder }
         size(SlimeCfg::size)
         check { cfg ->
             val isWrong = cfg.loot.any { it.minCount > it.maxCount }
@@ -215,7 +215,8 @@ and other view settings between starts.
 
 | Call                                          | What it does                                                                                                                                        |
 |:----------------------------------------------|:----------------------------------------------------------------------------------------------------------------------------------------------------|
-| `category<T>(name, files...)`                 | A tab for objects of the class `T`. `files` are glob patterns in the config folder; a file holds one object or a list.                              |
+| `category<T>(name, files)`                    | A tab for objects of the class `T`. `files` is a glob pattern: `*.cfg` for a file per object, `items.cfg` for a list.                               |
+| `newFromFolder`, `newFromImage`               | Optional parameters of `category`: the images that new objects start from, see [New objects](#new-objects).                                         |
 | `shape(name, color) { rect(...) }`            | A kind of shape, also `circle`, `ellipse` and `point`. A field of the frame class is drawn per frame. One shape can list fields of several classes. |
 | `shapes(...)`                                 | The shapes that objects of a category can have.                                                                                                     |
 | `animations(field) { }`                       | The animations in `Map<Type, List<Frame>>` or `Map<Type, Map<Direction, List<Frame>>>`, see [Animations](#animations).                              |
@@ -228,9 +229,6 @@ and other view settings between starts.
 | `options(field, listOf(...))`                 | The choices of a text field or a list of texts.                                                                                                     |
 | `derive { value, size -> }`                   | Values that follow from others, updated on save. `size` is the size of the object's image.                                                          |
 | `check { value -> }`                          | A rule of your game; returns the problem or `null`.                                                                                                 |
-| `newObject(file)`                             | Creates an animated object for a folder of images. `{name}` in `file` is what the user types.                                                       |
-| `newObject(file, folders = ...)`              | The same, only for folders that match the pattern `folders`, e.g. `items/*`.                                                                        |
-| `newObject(file, images)`                     | Creates an object for an image that matches the pattern `images`, e.g. `props/*`.                                                                   |
 | `isGrid = true`                               | Lists the objects as a grid of large images by default.                                                                                             |
 | `badgeRole = shape`                           | Marks the objects in the list that have this shape, one of `shapes(...)`.                                                                           |
 
@@ -244,16 +242,60 @@ A frame is one image with a duration. Name the fields that hold them, and the ed
 
 ```kotlin
 animations(CharacterCfg::animations) {
-    folder(CharacterCfg::atlasKey)  // the images of a character, e.g. sprite/fox/
-    image(FrameCfg::image)          // the image of a frame, e.g. sprite/fox/run_0.png
-    duration(FrameCfg::duration)    // in seconds
+    folder(CharacterCfg::imageFolder)  // the images of a character, e.g. sprite/characters/fox/
+    image(FrameCfg::image)             // the image of a frame, e.g. sprite/characters/fox/run_0.png
+    duration(FrameCfg::duration)       // in seconds
 }
-size(CharacterCfg::size)            // filled in from the image and pixelsPerUnit
-newObject("character/{name}.cfg")   // a new character for a folder of images
+size(CharacterCfg::size)               // filled in from the image and pixelsPerUnit
 ```
 
-`newObject` fills in `folder` and `size` (and the field of `objectName`), and creates every animation whose images follow
-the naming rule `{type}_{frame}`: `run_0.png` and `run_1.png` become the animation `RUN`. The case does not matter.
+Adding frames this way needs default values for all other fields of the frame class.
+
+If a file name is built from several fields, say how to build it and how to take it apart:
+
+```kotlin
+image { "${it.imageName}_${it.frameIdx}" }  // frame to file name
+newFrame { fileName -> ... }                // file name to frame, or null
+```
+
+`folder { }` and `stillImage { }` work the same way for special cases.
+
+There are three optional settings for `animations`: `types(...)` and `directions(...)` limit what the editor offers, and
+`parseImage { }` is for files that are not named `{type}_{frame}` or `{type}_{direction}_{frame}`.
+
+## New objects
+
+Existing objects can always be edited. `newFromFolder` and `newFromImage` also add a button for new ones, and say which
+images they start from. Give every animated object its own folder, and group the folders by category:
+
+```text
+sprite/
+  characters/
+    fox/        idle_0.png, idle_1.png, run_0.png, ...
+    frog/       idle_0.png, ...
+  props/        bush.png, sign.png
+```
+
+```kotlin
+category<CharacterCfg>("Characters", "character/*.cfg", newFromFolder = "characters/*") {
+    // ...
+}
+category<PropCfg>("Props", "props.cfg", newFromImage = "props/*") {
+    // ...
+}
+```
+
+A category can have both, e.g. for props that are a single image or a folder of frames.
+
+The editor fills in the fields of `folder` or `stillImage`, `size` and `objectName`. It also creates every animation whose
+images are named `{type}_{frame}`: `run_0.png` and `run_1.png` become the animation `RUN`. The case does not matter.
+
+A folder is offered if it directly holds an image of the first animation type, e.g. `idle_0.png`. In a pattern, `*` stands
+for one level: `*` matches `fox` but not `characters/fox`, and `**` matches both. A single folder with the images of
+several animated objects is not supported for creating objects.
+
+The new object is saved where the category has its files: `character/*.cfg` gives each object its own file, and
+`props.cfg` is a list that gets one more. Use a category per file, also if several of them share a config class.
 
 ### Required fields
 
@@ -262,44 +304,7 @@ is marked in red, listed as a problem, and nothing can be saved. This is how a n
 whose file does not have the value, e.g. after you added a field to its class.
 
 That works for texts, numbers, booleans and enums that are not hidden. Any other required field needs a default value if
-the category uses `newObject(file)`, or a `newObject(file) { folder -> }` that sets it. A file without it is not loaded
-and listed as a problem.
-
-A frame class needs default values for all fields except the image and duration, so that the editor can add frames.
-
-If a file name is built from several fields, say how to build it and how to take it apart:
-
-```kotlin
-image { "${it.atlasKey}_${it.frameIdx}" }  // frame to file name
-newFrame { fileName -> ... }               // file name to frame, or null
-```
-
-`folder { }`, `stillImage { }` and `newObject(file) { folder -> }` work the same way for special cases.
-
-### Several `newObject` rules
-
-Each `newObject` call is a rule. The user picks an image, the rules are asked in the order in which they are written, and
-the first one that can make an object from it is used. An image that no rule accepts is not offered.
-
-| Rule                                        | Accepts                                                                  |
-|---------------------------------------------|--------------------------------------------------------------------------|
-| `newObject(file)`                           | The first image of a folder, so that an animation is offered once.       |
-| `newObject(file, folders = ...)`            | The same, if the path of the folder matches `folders`.                   |
-| `newObject(file) { folder -> }`             | The same as `newObject(file)`, unless the block returns `null`.          |
-| `newObject(file, images)`                   | An image whose path matches `images`. `*` does not cross a `/`.          |
-| `newObject(file, images) { image -> }`      | The same, unless the block returns `null`.                               |
-
-For example, props that are a single image or a folder of frames:
-
-```kotlin
-newObject("props.cfg", images = "props/*") { image -> PropCfg(atlasKey = image) }  // props/tree
-newObject("props.cfg") { folder ->                                                 // props/smoke/smoke_0
-    if (folder.startsWith("props/")) PropCfg(atlasKey = folder) else null
-}
-```
-
-There are three optional settings for `animations`: `types(...)` and `directions(...)` limit what the editor offers, and
-`parseImage { }` is for files that are not named `{type}_{frame}` or `{type}_{direction}_{frame}`.
+the category can create objects. A file without it is not loaded and listed as a problem.
 
 ## Deleting objects
 

@@ -2,10 +2,6 @@ package io.github.quillraven.kfgeditor.project
 
 import java.io.File
 
-/**
- * The .png, .jpg and .jpeg files of the sprite folder [dir] by their path in it, without the extension and the leading
- * zeros of a frame number: `frame_00.png` is `frame_0`.
- */
 internal class SpriteFiles(dir: File) {
     private val files = dir.walkTopDown()
         .filter { it.extension.lowercase() in setOf("png", "jpg", "jpeg") }
@@ -13,10 +9,8 @@ internal class SpriteFiles(dir: File) {
             withoutLeadingZeros(file.relativeTo(dir).invariantSeparatorsPath.substringBeforeLast('.'))
         }
 
-    /** All sprites, sorted with numbers by their value, so that e.g. `walk_2` comes before `walk_10`. */
     val names: List<String> = files.keys.sortedBy { name -> NUMBER.replace(name) { it.value.padStart(9, '0') } }
 
-    /** Returns the file of the [sprite], or `null` if there is none. */
     operator fun get(sprite: String): File? = files[withoutLeadingZeros(sprite)]
 
     companion object {

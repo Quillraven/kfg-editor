@@ -233,7 +233,6 @@ class EditingTest {
     @Test
     fun `a new object gets every animation that there are images for`() {
         listOf("stand_2", "stand_1", "jump_1").forEach { dir.resolve("$it.png").createNewFile() }
-        // the images are read when the editor starts
         val state = boxGame(dir, "*.cfg").let { EditorState(it, it.load()) }
 
         assertTrue("stand_1" in state.editing.newObjectSprites(category()))
@@ -266,7 +265,6 @@ class EditingTest {
         assertFalse(dir.resolve("ghost.cfg").exists())
         assertTrue(state.editing.save())
         assertEquals(listOf("ghost", "hero"), state.project.load().objects.map { it.name }.sorted())
-        // the file exists now, so the object stays
         assertFalse(state.editing.history.canUndo)
     }
 
@@ -352,9 +350,8 @@ class EditingTest {
     @Test
     fun `saving a new object creates the missing folder of its file`() {
         val project = kfgProject("Test", dir.path, dir.path, pixelsPerUnit = 1f) {
-            category<HeroCfg>("Heroes", "a/b/*.cfg") {
-                stillImage { "g" }
-                newObject("a/b/{name}.cfg", images = "*") { HeroCfg(clips = emptyMap()) }
+            category<HeroCfg>("Heroes", "a/b/*.cfg", newFromImage = "*") {
+                stillImage(HeroCfg::image)
             }
         }
         val state = EditorState(project, project.load())

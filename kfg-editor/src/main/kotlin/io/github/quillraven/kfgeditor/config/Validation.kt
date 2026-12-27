@@ -3,10 +3,6 @@ package io.github.quillraven.kfgeditor.config
 import io.github.quillraven.kfgeditor.project.Category
 import io.github.quillraven.kfgeditor.project.SpriteSize
 
-/**
- * Why the game cannot use the object: images without a file, missing values, values that cannot be derived and broken rules of the
- * category.
- */
 internal fun <T : Any> Category<T>.problemsOf(
     content: ObjectContent,
     hasSprite: (String) -> Boolean,

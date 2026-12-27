@@ -20,6 +20,5 @@ listOf("Slime", "Fox").forEach { demo ->
 }
 
 tasks.test {
-    // read by the tests but not part of the resources of this module
     inputs.files(fileTree("assets"))
 }

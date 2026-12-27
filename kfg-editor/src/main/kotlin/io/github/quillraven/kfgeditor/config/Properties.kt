@@ -12,13 +12,8 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlin.reflect.KProperty1
 
-/** The properties of an object that a category groups under a [name]; [isOther] for the ones that it does not group. */
 internal class PropertyGroup(val name: String, val isOther: Boolean, val properties: List<Property>)
 
-/**
- * The [value] of a config field of the class [type], or of the entry [name] of a map field. If the file does not have
- * it, it is the default value and not [isSet]. A field without a default value [isRequired], unless it can be null.
- */
 internal class Property(
     val name: String,
     val type: SerialDescriptor,
@@ -29,7 +24,6 @@ internal class Property(
     val isRequired: Boolean,
 )
 
-/** A config [field], or a single [key] of a map with an enum as key. */
 internal data class PropertyPath(val field: String, val key: String? = null) {
     fun valueIn(json: JsonObject): JsonElement? {
         val value = json[field]
@@ -43,7 +37,6 @@ internal class PropertyLayout(
     private val others: List<PropertyPath>,
     private val options: Map<String, List<String>>,
 ) {
-    /** The groups of an object with its [fileJson], and with its [fullJson] that has the default values, too. */
     fun read(fileJson: JsonObject, fullJson: JsonObject): List<PropertyGroup> {
         val listed = groups.map { [name, paths] ->
             PropertyGroup(name, isOther = false, paths.map { it.read(fileJson, fullJson) })
@@ -65,10 +58,6 @@ internal class PropertyLayout(
         )
     }
 
-    /**
-     * Values for the required fields that the [json] of an object does not have, so that the config class can be created
-     * before the user enters them. Only fields that the user can enter get one.
-     */
     fun placeholders(json: JsonObject): JsonObject = JsonObject(
         (groups.values.flatten() + others)
             .filter { it.key == null && it.field !in json && owner.isRequired(it.field) }
@@ -103,7 +92,6 @@ public class GroupBuilder<T> internal constructor(private val owner: SerialDescr
 private fun SerialDescriptor.isRequired(field: String): Boolean =
     !isElementOptional(getElementIndex(field)) && !fieldType(field).isNullable
 
-/** Whether the user can enter a value of this type into a single field. */
 internal val SerialDescriptor.isEnterable: Boolean
     get() = !isNullable && when (kind) {
         PrimitiveKind.STRING, PrimitiveKind.BOOLEAN, SerialKind.ENUM -> true
@@ -137,14 +125,9 @@ internal fun SerialDescriptor.pathsOf(field: String, keys: List<Enum<*>>): List<
     return keys.map { PropertyPath(field, keyType.serialName(it)) }
 }
 
-/** The name of the [entry] in the config, which `@SerialName` can change. The receiver describes its enum. */
 @PublishedApi
 internal fun SerialDescriptor.serialName(entry: Enum<*>): String = getElementName(entry.ordinal)
 
-/**
- * The type of the [field], a Kotlin property name. Fails with an [IllegalArgumentException] if the config does not have
- * it, also because of a `@SerialName`, which a property reference does not know.
- */
 internal fun SerialDescriptor.fieldType(field: String): SerialDescriptor {
     val index = elementNames.indexOf(field)
     require(index >= 0) { "$serialName has no serialized field '$field'. It must not have a @SerialName" }

@@ -8,7 +8,6 @@ import io.github.quillraven.kfgeditor.project.kfgProject
 import kotlinx.serialization.Serializable
 import java.io.File
 
-// a side-view game without directions and with names of its own
 @Serializable
 internal data class BoxCfg(val x: Float, val y: Float, val width: Float, val height: Float)
 
@@ -22,7 +21,12 @@ internal data class ClipFrame(val image: String, val time: Float, val hits: List
 internal enum class Clip { STAND, JUMP }
 
 @Serializable
-internal data class HeroCfg(val body: BoxCfg? = null, val feet: BoxCfg? = null, val clips: Map<Clip, List<ClipFrame>>)
+internal data class HeroCfg(
+    val image: String = "",
+    val body: BoxCfg? = null,
+    val feet: BoxCfg? = null,
+    val clips: Map<Clip, List<ClipFrame>> = emptyMap(),
+)
 
 internal val HERO_FILE = "hero.cfg" to """{
     "body": { "x": 0, "y": 0, "width": 4, "height": 4 },
@@ -36,15 +40,14 @@ internal val HERO_FILE = "hero.cfg" to """{
     }
 }"""
 
-/** A category of heroes per pattern, with a config unit of 10 pixels. */
 internal fun boxGame(dir: File, vararg patterns: String): KfgProject =
     kfgProject("Test", dir.path, dir.path, pixelsPerUnit = 10f) {
         val hit = shape("Hit", color = Color.Red) { circle(ClipFrame::hits) }
         val feet = shape("Feet", color = Color.Blue) { rect(HeroCfg::feet) }
         patterns.forEach { pattern ->
-            // a role per category, as for categories with different config classes
             val body = shape("Body", color = Color.Green) { rect(HeroCfg::body) }
-            category<HeroCfg>("Heroes $pattern", pattern) {
+            category<HeroCfg>("Heroes $pattern", pattern, newFromImage = "**") {
+                stillImage(HeroCfg::image)
                 shapes(hit, body, feet)
                 animations(HeroCfg::clips) {
                     image { it.image }
@@ -58,12 +61,6 @@ internal fun boxGame(dir: File, vararg patterns: String): KfgProject =
                     }
                 }
                 check { hero -> if (hero.body == null) "It has no body" else null }
-                newObject("{name}.cfg", images = "**") { sprite ->
-                    // a numbered image leaves the animations to the editor
-                    val stand = mapOf(Clip.STAND to listOf(ClipFrame(sprite, 0.1f)))
-                    val clips = if ('_' in sprite) emptyMap() else stand
-                    HeroCfg(clips = clips)
-                }
             }
         }
     }

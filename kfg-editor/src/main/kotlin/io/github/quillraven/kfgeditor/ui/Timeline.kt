@@ -35,7 +35,6 @@ private val FRAME_HEIGHT = 68.dp
 private val LENGTH_HEIGHT = 20.dp
 private val TRACK_HEIGHT = 16.dp
 
-/** The frames of the animation with their length and a track per shape role that shows on which frames it is. */
 @Composable
 internal fun Timeline(state: EditorState) {
     val (frames) = state
@@ -92,11 +91,9 @@ private fun FrameTools(state: EditorState) {
             EditorButton(onClick = { state.dialog = EditorDialog.ChangeImage }) { Text("Change image") }
         }
         EditorButton(onClick = state.editing::removeFrame, isEnabled = frames.size > 1) { Text("Delete frame") }
-        // another frame must not keep what was typed; the button stays, so that playing does not end its hover
         key(state.selected, state.animation, state.direction, state.frameIdx) {
             MillisField("Frame, ms", frame.millis, state.editing::setFrameMillis, onFocusChange = { isFocused ->
                 state.isTyping = isFocused
-                // playing would replace the field while the user types
                 if (isFocused) state.pauseAt(state.frameIdx)
             })
         }

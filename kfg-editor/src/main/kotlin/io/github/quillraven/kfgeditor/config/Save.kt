@@ -77,7 +77,6 @@ private fun <T : Any> Category<T>.write(file: File, objects: List<EditorObject>)
         return
     }
 
-    // replacing the file at once keeps the old one if writing fails
     val temporary = File.createTempFile(file.name, null, file.absoluteFile.parentFile)
     try {
         // keeps the permissions of the file, a new temporary one is private

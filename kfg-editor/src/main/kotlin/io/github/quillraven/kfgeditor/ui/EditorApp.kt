@@ -42,7 +42,6 @@ internal fun EditorApp(state: EditorState, settings: EditorSettings, sprites: Sp
     Playback(state)
     EditorTheme(settings.isDarkTheme) {
         CompositionLocalProvider(LocalSprites provides sprites) {
-            // a click outside of the search ends typing, so that the shortcuts work again
             val focusManager = LocalFocusManager.current
             Column(
                 Modifier
@@ -76,7 +75,6 @@ internal fun EditorApp(state: EditorState, settings: EditorSettings, sprites: Sp
     }
 }
 
-/** Shows every frame for its length. A new frame or a pause restarts the wait. */
 @Composable
 private fun Playback(state: EditorState) {
     val (frame, isPlaying) = state
@@ -117,7 +115,6 @@ private fun Header(state: EditorState, settings: EditorSettings) {
     }
 }
 
-/** Lists the unreadable files and the objects with problems; a click opens the object. */
 @Composable
 private fun Problems(state: EditorState) {
     val count = state.problems.size + state.objectProblems.size

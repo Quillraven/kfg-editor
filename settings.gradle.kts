@@ -10,7 +10,6 @@ dependencyResolutionManagement {
     @Suppress("UnstableApiUsage")
     repositories {
         mavenCentral()
-        // Google hosts the AndroidX libraries of Compose
         google {
             content { includeGroupAndSubgroups("androidx") }
         }

@@ -5,16 +5,11 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlin.math.roundToInt
 
-/** The frames by animation type and then by direction. */
 internal typealias AnimationFrames<F> = Map<String, Map<String, List<F>>>
 
 @PublishedApi
 internal class ParsedImage @PublishedApi internal constructor(val type: String, val direction: String, val frame: Int)
 
-/**
- * How the config class [T] stores its animations with frames of the class [F]. [types] and [directions] are the ones
- * that the editor offers; [directions] is only [NO_DIRECTION] if the animations have none.
- */
 @PublishedApi
 internal class Animations<T, F>(
     val types: List<String>,
@@ -38,16 +33,10 @@ internal class Animations<T, F>(
     val canCreateFrames: Boolean
         get() = frameOf != null
 
-    /** The json of a frame of [value] without shapes that shows the [sprite], or null if it cannot show it. */
     fun newFrame(value: T, sprite: String): JsonObject? = frameOf?.invoke(value, sprite)
 
-    /** What the file of the [sprite] is named after, or null if the game has no naming rule for it. */
     fun parseImage(sprite: String): ParsedImage? = parser?.invoke(sprite)
 
-    /**
-     * Whether [sprite] is the first image of the first type in its folder, by direction and then by frame number. The
-     * folder is that of [sprite], and [sprites] are all files.
-     */
     fun isFirstImage(sprite: String, sprites: List<String>): Boolean {
         fun ParsedImage.isFirstType() = type == types.firstOrNull() && direction in directions
         if (parseImage(sprite)?.isFirstType() != true) return false
@@ -73,10 +62,8 @@ internal class Animations<T, F>(
             }
         }
 
-    /** The frames of the [list] in the [json] of an object. */
     fun frameJsons(json: JsonObject, list: FrameList): List<JsonObject> {
         val types = json.child(fieldName)
-        // without directions, the type has the frames itself
         val frames = when (list.direction) {
             NO_DIRECTION -> types.getValue(list.type)
             else -> types.child(list.type).getValue(list.direction)

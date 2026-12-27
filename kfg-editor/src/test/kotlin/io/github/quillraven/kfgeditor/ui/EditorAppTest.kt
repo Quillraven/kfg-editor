@@ -87,10 +87,6 @@ private data class ItemCfg(val image: String)
 @Serializable
 private data class GemCfg(val image: String, val life: Int, val isRare: Boolean)
 
-/**
- * Drives the whole UI with mouse and keyboard, so that an update of Compose or a change of the code cannot break what
- * the user does without a test noticing it.
- */
 @OptIn(ExperimentalTestApi::class)
 class EditorAppTest {
     private val dir: File = Files.createTempDirectory("kfg-editor").toFile()
@@ -98,7 +94,6 @@ class EditorAppTest {
 
     @BeforeTest
     fun writeGame() {
-        // the left half of the sprite is red and the right one blue
         val image = BufferedImage(8, 8, BufferedImage.TYPE_INT_ARGB)
         repeat(8) { x ->
             repeat(8) { y -> image.setRGB(x, y, if (x < 4) 0xffff0000.toInt() else 0xff0000ff.toInt()) }
@@ -111,7 +106,6 @@ class EditorAppTest {
                 "clips": { "IDLE": { "DOWN": [{ "image": "slime", "time": 0.1 }, { "image": "slime", "time": 0.2 }] } }
             }""",
         )
-        // two lists that are longer than the window
         listOf("item", "tool").forEach { kind ->
             repeat(40) { index ->
                 val name = "$kind-%02d".format(Locale.ROOT, index)
@@ -142,13 +136,11 @@ class EditorAppTest {
         category<ItemCfg>("Tools", "tool-*.cfg") {
             stillImage { it.image }
         }
-        category<GemCfg>("Gems", "*.new") {
+        category<GemCfg>("Gems", "*.new", newFromImage = "*") {
             stillImage(GemCfg::image)
-            newObject("{name}.new", images = "*")
         }
     }
 
-    /** Runs the [test] on the editor, as `runKfgEditor` wires it up. The animation is paused unless it [isPlaying]. */
     private fun editorTest(
         isPlaying: Boolean = false,
         quit: () -> Unit = {},
@@ -222,7 +214,6 @@ class EditorAppTest {
 
     @Test
     fun `the animation shows every frame for its length until it is paused`() = editorTest(isPlaying = true) { state ->
-        // the frames take 100 and 200 ms; the times keep a distance to the changes
         fun assertFrameAt(millis: Long, frame: Int) {
             mainClock.advanceTimeBy(millis - mainClock.currentTime)
             onNodeWithText("Frame $frame of 2").assertExists()

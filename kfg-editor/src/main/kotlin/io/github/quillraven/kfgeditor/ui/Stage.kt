@@ -51,13 +51,8 @@ import io.github.quillraven.kfgeditor.config.Bounds
 import io.github.quillraven.kfgeditor.config.EditorObject
 import io.github.quillraven.kfgeditor.config.Geometry
 
-/** Identifies the canvas with the sprite, which has no text, in tests. */
 internal const val STAGE_TAG = "stage"
 
-/**
- * The current frame with its shapes. A click selects a shape, dragging moves or resizes one, the mouse wheel zooms,
- * faster with Ctrl, and dragging with the middle button moves the view.
- */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
 internal fun Stage(state: EditorState, settings: EditorSettings, obj: EditorObject, modifier: Modifier = Modifier) {
@@ -69,7 +64,6 @@ internal fun Stage(state: EditorState, settings: EditorSettings, obj: EditorObje
     val margin = with(LocalDensity.current) { 60.dp.roundToPx() }
     val textMeasurer = rememberTextMeasurer()
     val (colors) = EditorTheme
-    // the area of a drag that selects shapes, in screen pixels of the stage
     var area by remember { mutableStateOf<Rect?>(null) }
 
     Box(modifier.background(EditorTheme.colors.stage).clipToBounds().onSizeChanged { view.resize(it, margin) }) {
@@ -105,7 +99,6 @@ internal fun Stage(state: EditorState, settings: EditorSettings, obj: EditorObje
                             val y = (down.position.y - origin.y) / scale
                             val dragStart = awaitTouchSlopOrCancellation(down.id) { change, _ -> change.consume() }
                             if (dragStart == null) {
-                                // released without moving, unless another gesture took over
                                 val isReleased = currentEvent.changes.none { it.pressed || it.isConsumed }
                                 if (isReleased) state.selection.pick(x, y, sprite.height)
                                 return@awaitEachGesture
@@ -114,7 +107,6 @@ internal fun Stage(state: EditorState, settings: EditorSettings, obj: EditorObje
                             val reach = 6.dp.toPx() / scale
                             val shapeDrag = state.selection.startDrag(x, y, reach, sprite.height)
 
-                            // next to all shapes, the drag spans an area that selects the ones in it
                             fun move(position: Offset) {
                                 val delta = (position - down.position) / scale.toFloat()
                                 if (shapeDrag != null) {
@@ -148,7 +140,6 @@ internal fun Stage(state: EditorState, settings: EditorSettings, obj: EditorObje
                 drawSprite(sprite, placement, alpha = 1f)
                 val selection = state.selection.selected
                 val single = state.selection.single
-                // the selected shapes are on top
                 state.selection.visible.sortedBy { it in selection }.forEach { shape ->
                     val isHighlighted = shape in selection || shape == state.selection.hovered
                     drawShape(
@@ -196,14 +187,12 @@ private fun ShapeToggles(state: EditorState, obj: EditorObject, modifier: Modifi
 private fun ZoomControls(view: StageViewState, spriteSize: IntSize, modifier: Modifier) {
     Row(modifier, Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
         EditorIconButton(EditorIcons.zoomOut, "Zoom out") { view.zoomBy(-1, spriteSize) }
-        // 100 % is one screen pixel per sprite pixel
         Text("${view.scale(spriteSize) * 100} %", Modifier.width(64.dp), textAlign = TextAlign.Center)
         EditorIconButton(EditorIcons.zoomIn, "Zoom in") { view.zoomBy(1, spriteSize) }
         EditorButton(onClick = view::reset, isEnabled = view.isChanged) { Text("Reset") }
     }
 }
 
-/** Chooses what is behind the sprite: a bright background for dark pixels and the other way round. */
 @Composable
 private fun BackgroundPicker(settings: EditorSettings, modifier: Modifier) {
     Row(modifier, Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {

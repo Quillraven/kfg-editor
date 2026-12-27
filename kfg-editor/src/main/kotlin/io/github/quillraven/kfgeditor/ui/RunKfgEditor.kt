@@ -70,7 +70,6 @@ public fun runKfgEditor(
     val sprites = Sprites(project.spriteFiles)
     val windowIcon = windowIcon(icon)
     val preferences = Preferences.userRoot().node("io/github/quillraven/kfgeditor")
-    // a node name must not contain a slash and has a maximum length
     val projectNode = project.title.replace('/', '_').take(Preferences.MAX_NAME_LENGTH)
     val settings = EditorSettings(global = preferences, project = preferences.node("projects").node(projectNode))
 
@@ -152,7 +151,6 @@ private fun UnsavedDialog(state: EditorState, settings: EditorSettings, exit: ()
             confirmButton = {
                 EditorButton(onClick = {
                     state.isClosing = false
-                    // a failed save keeps the window open, which shows the reason
                     if (state.editing.save()) exit()
                 }) { Text("Save") }
             },
@@ -166,10 +164,6 @@ private fun UnsavedDialog(state: EditorState, settings: EditorSettings, exit: ()
     }
 }
 
-/**
- * Runs the shortcut of the [event], if it is one. While a text field has the focus, the keys belong to it, except for
- * saving.
- */
 internal fun EditorState.handleShortcut(event: KeyEvent): Boolean {
     if (event.type != KeyEventType.KeyDown || dialog != null) return false
 

@@ -22,13 +22,11 @@ import io.github.quillraven.kfgeditor.config.Shape
 
 internal fun DrawScope.drawBackground(background: StageBackground, sprite: ImageBitmap, placement: SpritePlacement) {
     val bottomRight = placement.toStage(sprite.width.toFloat(), sprite.height.toFloat())
-    // a square of the checkerboard is a pixel of the sprite, or several ones if they are too small to tell apart
     var square = placement.scale
     while (square < 6) square *= 2
     drawBackground(background, Rect(placement.toStage(0f, 0f), bottomRight), square.toFloat())
 }
 
-/** The background in an [area], in a checkerboard of squares of this size if it has two colors. */
 internal fun DrawScope.drawBackground(background: StageBackground, area: Rect, square: Float) {
     val (color, secondColor) = background
     drawRect(color, area.topLeft, area.size)
@@ -77,7 +75,6 @@ internal fun DrawScope.drawSprite(sprite: ImageBitmap, placement: SpritePlacemen
     )
 }
 
-/** The outline of a [shape] with [bounds] in sprite pixels; the selected one has a label with its size. */
 internal fun DrawScope.drawShape(
     shape: Shape,
     bounds: Bounds,
@@ -96,7 +93,6 @@ internal fun DrawScope.drawShape(
     val alpha = if (isDimmed) 0.4f else 1f
     val color = role.color.copy(alpha = alpha)
     val fill = role.color.copy(alpha = if (isHighlighted) 0.27f else 0.12f * alpha)
-    // shapes of the whole object are dashed
     val dashes = if (isObjectShape) floatArrayOf(6.dp.toPx(), 4.dp.toPx()) else null
     val pathEffect = dashes?.let(PathEffect::dashPathEffect)
     val lineWidth = (if (isHighlighted) 2.5.dp else 1.5.dp).toPx()
@@ -116,7 +112,6 @@ internal fun DrawScope.drawShape(
         }
     }
     if (geometry != Geometry.POINT) drawPath(outline, fill)
-    // a dark edge keeps the line visible on a bright background
     val edge = Stroke(lineWidth + 2.dp.toPx(), pathEffect = pathEffect)
     drawPath(outline, Color.Black.copy(alpha = 0.5f * alpha), style = edge)
     drawPath(outline, color, style = Stroke(lineWidth, pathEffect = pathEffect))

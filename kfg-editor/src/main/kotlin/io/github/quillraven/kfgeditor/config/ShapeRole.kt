@@ -12,7 +12,6 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.serializer
 import kotlin.reflect.KProperty1
 
-/** The kinds of shapes. A [POINT] has no size. */
 @PublishedApi
 internal enum class Geometry { RECT, CIRCLE, ELLIPSE, POINT }
 
@@ -83,7 +82,6 @@ internal fun ShapeRole.readShapes(json: JsonObject, owner: SerialDescriptor, isF
             }
         }
 
-/** The shapes in the [field] of the [owner], an object or a frame. */
 internal fun ShapeRole.items(owner: JsonObject, field: String): List<JsonObject> {
     val items = when (val json = owner[field]) {
         null, JsonNull -> emptyList()

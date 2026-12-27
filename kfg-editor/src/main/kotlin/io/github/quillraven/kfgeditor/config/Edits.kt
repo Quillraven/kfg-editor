@@ -14,7 +14,6 @@ import kotlin.math.roundToInt
 
 internal data class FrameList(val type: String, val direction: String)
 
-/** This object with the [value] of the [key]; null removes it. */
 private fun JsonObject.with(key: String, value: JsonElement?): JsonObject =
     JsonObject(if (value == null) this - key else this + (key to value))
 
@@ -55,10 +54,6 @@ private fun shapeJson(geometry: Geometry, bounds: Bounds, old: JsonObject?): Jso
     return JsonObject(old.orEmpty() + values.mapValues { JsonPrimitive(it.value) })
 }
 
-/**
- * The [json] of an object with a shape of the [role] changed: it gets [bounds] in config units, or is removed for
- * null bounds. An [id] without an existing shape adds one.
- */
 internal fun <T : Any> Category<T>.withShape(
     json: JsonObject,
     role: ShapeRole,
@@ -83,10 +78,6 @@ internal fun <T : Any> Category<T>.withShape(
     return if (id.isFrameShape) withFrame(json, requireNotNull(list), frameIdx, ::change) else change(json)
 }
 
-/**
- * The [json] with the [copies] in the fields that they come from, and the ids of the pasted ones. They replace the
- * [present] shapes of these fields.
- */
 internal fun <T : Any> Category<T>.withPastedShapes(
     json: JsonObject,
     copies: List<Shape>,
@@ -143,7 +134,6 @@ internal fun Category<*>.withDuplicatedFrame(json: JsonObject, list: FrameList, 
 internal fun Category<*>.withoutFrame(json: JsonObject, list: FrameList, index: Int): JsonObject =
     withFrames(json, list, frames(json, list).filterIndexed { i, _ -> i != index })
 
-/** Shows the image of [newFrame] on the frame at [index], which keeps its length and shapes. */
 internal fun Category<*>.withImage(json: JsonObject, list: FrameList, index: Int, newFrame: JsonObject): JsonObject {
     val seconds = requireNotNull(animations).secondsName
     return withFrame(json, list, index) { frame -> JsonObject(frame + (newFrame - seconds)) }
@@ -160,7 +150,6 @@ internal fun Category<*>.withInsertedFrame(
     return withFrames(json, list, frames)
 }
 
-/** Adds the animation [type] with these frames by direction; types and directions stay in the order of their enums. */
 internal fun Category<*>.withAnimation(
     json: JsonObject,
     type: String,
@@ -187,7 +176,6 @@ internal fun Category<*>.framesByDirection(
 private fun inEnumOrder(values: Map<String, JsonElement>, keys: SerialDescriptor): JsonObject =
     JsonObject(keys.elementNames.mapNotNull { name -> values[name]?.let { name to it } }.toMap())
 
-/** Sets the length of the frame at [index], or of all frames for a null index. */
 internal fun Category<*>.withFrameMillis(json: JsonObject, list: FrameList, index: Int?, millis: Int): JsonObject {
     val name = requireNotNull(animations).secondsName
     return withFrames(json, list, frames(json, list).mapIndexed { i, frame ->
@@ -195,10 +183,6 @@ internal fun Category<*>.withFrameMillis(json: JsonObject, list: FrameList, inde
     })
 }
 
-/**
- * Changes the length of all frames to [total] milliseconds, keeping their proportions as far as every frame gets at
- * least one. [total] must not be less than the number of frames.
- */
 internal fun Category<*>.withTotalMillis(json: JsonObject, list: FrameList, total: Int): JsonObject {
     val name = requireNotNull(animations).secondsName
     val frames = frames(json, list)
@@ -217,10 +201,6 @@ internal fun Category<*>.withTotalMillis(json: JsonObject, list: FrameList, tota
     })
 }
 
-/**
- * The [json] with the [value] of the property at [path]; null removes it, so that it has its default. The keys of a map
- * stay in the order of their enum.
- */
 internal fun Category<*>.withProperty(json: JsonObject, path: PropertyPath, value: JsonElement?): JsonObject {
     val (field, key) = path
     if (key == null) return json.with(field, value)

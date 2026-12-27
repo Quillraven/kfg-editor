@@ -17,10 +17,6 @@ class DemoConfigTest {
     @Test
     fun `fox configs load and save unchanged`() = assertStableConfigs(foxProject())
 
-    /**
-     * Saving also derives values like sizes, so this fails for a committed config with outdated ones. Saving writes such
-     * a file, which is restored afterwards.
-     */
     private fun assertStableConfigs(project: KfgProject) {
         val before = contents(project.cfgDir)
         try {

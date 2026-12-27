@@ -17,10 +17,6 @@ import io.github.quillraven.kfgeditor.config.problemsOf
 import io.github.quillraven.kfgeditor.project.Category
 import io.github.quillraven.kfgeditor.project.KfgProject
 
-/**
- * What the editor shows of the [loaded] objects of the [project]: the object, its animation and playback. [selection]
- * has the selected shapes and [editing] changes the objects.
- */
 internal class EditorState(val project: KfgProject, val loaded: LoadedProject) {
     val problems: List<String>
         get() = loaded.problems
@@ -29,7 +25,6 @@ internal class EditorState(val project: KfgProject, val loaded: LoadedProject) {
         private set
     val query = TextFieldState()
 
-    /** Whether a text field has the focus, so that the keys belong to it. */
     var isTyping by mutableStateOf(false)
     val isSearching: Boolean
         get() = query.text.isNotBlank()
@@ -56,7 +51,6 @@ internal class EditorState(val project: KfgProject, val loaded: LoadedProject) {
     val spriteNames: List<String>
         get() = project.spriteFiles.names
 
-    /** The dialog that is open; the shortcuts do nothing meanwhile. */
     var dialog by mutableStateOf<EditorDialog?>(null)
 
     // one state per object, so that an edit only checks that object again
@@ -79,12 +73,10 @@ internal class EditorState(val project: KfgProject, val loaded: LoadedProject) {
     val selection = ShapeSelection(this)
     val editing = ObjectEditing(this)
 
-    /** Whether the window waits for the user to decide what happens to the unsaved changes. */
     var isClosing by mutableStateOf(false)
 
     private var toggledGroups by mutableStateOf(emptySet<String>())
 
-    /** The frames of the selected animation and direction; empty for an object with a still sprite. */
     val frames: List<Frame> by derivedStateOf { framesOf(animation, direction) }
     val frame: Frame?
         get() = frames.getOrNull(frameIdx)
@@ -92,7 +84,6 @@ internal class EditorState(val project: KfgProject, val loaded: LoadedProject) {
     val isMissingFrames: Boolean
         get() = animation != null && frames.isEmpty()
 
-    /** The shapes of the current frame, followed by the ones of the whole object. */
     val shapes: List<Shape> by derivedStateOf { frame?.shapes.orEmpty() + selected?.shapes.orEmpty() }
 
     init {
@@ -102,10 +93,8 @@ internal class EditorState(val project: KfgProject, val loaded: LoadedProject) {
 
     fun objectsOf(category: Category<*>): List<EditorObject> = matches[category].orEmpty()
 
-    /** All objects of the [category], also the ones that the search hides. */
     fun objectsOfAll(category: Category<*>): List<EditorObject> = loaded.objects.filter { it.category == category }
 
-    /** Shows the tab of the [category], which ends a search. */
     fun showCategory(category: Category<*>) {
         this.category = category
         query.clearText()
@@ -125,10 +114,6 @@ internal class EditorState(val project: KfgProject, val loaded: LoadedProject) {
         openAnimation(obj.category.animations?.types.orEmpty().firstOrNull { it in obj.animations })
     }
 
-    /**
-     * Shows the animation of the [type] in the current direction if it has it, otherwise in the front view. The object
-     * does not need to have the animation yet.
-     */
     fun openAnimation(type: String?) {
         animation = type
         val directions = selected?.animations?.get(type)?.keys
@@ -156,7 +141,6 @@ internal class EditorState(val project: KfgProject, val loaded: LoadedProject) {
         isPlaying = false
     }
 
-    /** Pauses at the frame [index], counted beyond both ends of the animation. */
     fun pauseAt(index: Int) {
         if (frames.isEmpty()) return
 
@@ -170,19 +154,16 @@ internal class EditorState(val project: KfgProject, val loaded: LoadedProject) {
         showFrame((frameIdx + 1) % frames.size)
     }
 
-    /** Groups are open at first, except for the one with the other properties. */
     fun isOpen(group: PropertyGroup): Boolean {
         val isToggled = group.name in toggledGroups
         return if (group.isOther) isToggled else !isToggled
     }
 
-    /** Opens or closes the [group] for all objects. */
     fun toggleGroup(group: PropertyGroup) {
         val (name) = group
         toggledGroups = if (name in toggledGroups) toggledGroups - name else toggledGroups + name
     }
 
-    /** Shows the frame [index], which must exist unless there are no frames. */
     fun showFrame(index: Int) {
         val previous = frame
         frameIdx = index

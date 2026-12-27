@@ -64,7 +64,6 @@ private val lightColors = EditorColors(
 
 private val LocalEditorColors = staticCompositionLocalOf { darkColors }
 
-/** The recurring text sizes. A size alone keeps the rest of the surrounding style, e.g. the one of a menu item. */
 internal object TextSize {
     val caption = 12.sp
     val label = 13.sp

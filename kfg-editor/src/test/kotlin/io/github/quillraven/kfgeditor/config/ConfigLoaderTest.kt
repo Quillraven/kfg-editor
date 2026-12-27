@@ -137,7 +137,15 @@ class ConfigLoaderTest {
 
     @Test
     fun `an object without animation and still sprite is a problem`() {
-        val loaded = load("empty.cfg" to """{ "clips": {} }""")
+        dir.resolve("empty.cfg").writeText("""{ "clips": {} }""")
+        val loaded = kfgProject("Test", dir.path, dir.path, pixelsPerUnit = 10f) {
+            category<HeroCfg>("Heroes", "*.cfg") {
+                animations(HeroCfg::clips) {
+                    image(ClipFrame::image)
+                    duration(ClipFrame::time)
+                }
+            }
+        }.load()
 
         assertEquals(emptyList(), loaded.objects)
         assertTrue(loaded.problems.single().startsWith("empty.cfg"))
@@ -159,7 +167,6 @@ class ConfigLoaderTest {
 
         assertEquals(listOf("hero"), loaded.objects.map { it.name })
         assertTrue(loaded.problems.single().startsWith("locked.cfg"))
-        // its name is taken, although its content is unknown
         val state = EditorState(loaded.project, loaded)
         assertEquals("locked.cfg already exists", state.editing.createObject(state.category, "locked", "g"))
     }

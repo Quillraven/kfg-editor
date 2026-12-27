@@ -4,10 +4,6 @@ import androidx.compose.runtime.mutableStateListOf
 import io.github.quillraven.kfgeditor.config.EditorObject
 import io.github.quillraven.kfgeditor.config.ObjectContent
 
-/**
- * An edit of [obj], which creates it if there is no [before] and deletes it if there is no [after]; edits with the same
- * [mergeKey] that follow each other are one. A deleted object was at [index] of all objects.
- */
 internal class Change(
     val obj: EditorObject,
     val before: ObjectContent?,
@@ -24,7 +20,6 @@ internal class EditHistory {
     val canRedo: Boolean
         get() = redoStack.isNotEmpty()
 
-    /** The content before the edits with the [mergeKey], if the last edit is one of them. */
     fun beforeMerge(mergeKey: Any?): ObjectContent? =
         undoStack.lastOrNull()?.takeIf { mergeKey != null && it.mergeKey == mergeKey }?.before
 
@@ -37,16 +32,11 @@ internal class EditHistory {
         }
 
         undoStack.removeLast()
-        // e.g. dragged back to the start: nothing is left to undo
         if (last.before?.json != change.after?.json) {
             undoStack.add(Change(change.obj, last.before, change.after, change.mergeKey))
         }
     }
 
-    /**
-     * Keeps created objects from being removed again once their files are written. An object whose creation is undone
-     * was not written, so that nothing of it can be redone.
-     */
     fun forgetCreations() {
         val removed = redoStack.filter { it.before == null }.map { it.obj }
         redoStack.removeAll { it.obj in removed }
@@ -56,7 +46,6 @@ internal class EditHistory {
     fun undo(): Change? = undoStack.removeLastOrNull()?.also(redoStack::add)
 
     fun redo(): Change? = redoStack.removeLastOrNull()?.also {
-        // a restored change never absorbs a later edit
         undoStack.add(Change(it.obj, it.before, it.after, mergeKey = null, it.index))
     }
 }

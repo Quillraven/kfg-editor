@@ -21,7 +21,6 @@ class StageViewStateTest {
 
     @Test
     fun `zooming keeps the point at the cursor in place until the view is reset`() {
-        // the sprite point 5 px right of the center is at 20 px with a zoom of 4
         view.zoomBy(steps = 4, size = sprite, anchor = Offset(20f, 0f))
 
         assertEquals(8, view.zoom)

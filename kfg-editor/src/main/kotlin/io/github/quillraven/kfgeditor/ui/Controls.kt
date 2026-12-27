@@ -160,7 +160,6 @@ internal fun RowScope.EditorTab(isSelected: Boolean, onClick: () -> Unit, conten
     }
 }
 
-/** The sign of a shape in the color of its [role]. The edge keeps bright colors visible in the light theme. */
 @Composable
 internal fun ShapeSign(role: ShapeRole, geometry: Geometry) {
     val shape = if (geometry == Geometry.RECT) RoundedCornerShape(2.dp) else CircleShape
@@ -193,6 +192,5 @@ internal fun ListRow(
 
 private val CAMEL_CASE = Regex("(?<=[a-z0-9])(?=[A-Z])")
 
-/** `SPIN_ATTACK` and `spinAttack` as `Spin attack`. */
 internal fun String.toLabel(): String =
     replace(CAMEL_CASE, "_").replace('_', ' ').lowercase().replaceFirstChar(Char::uppercase)

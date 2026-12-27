@@ -32,7 +32,6 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.drop
 
-/** What can be typed into a number field, including the start of a number such as `-` or `1.`. */
 internal enum class TextInput(private val pattern: Regex?) {
     ANY(null),
     WHOLE_NUMBER(Regex("-?\\d*")),
@@ -42,14 +41,8 @@ internal enum class TextInput(private val pattern: Regex?) {
     fun allows(text: CharSequence): Boolean = pattern?.matches(text) ?: true
 }
 
-/** Stands in an empty field that needs a value. */
 internal const val REQUIRED = "Required"
 
-/**
- * A text field for the [value]. Every change of the text calls [onChange] with a key that stays the same until the
- * field loses the focus, so that typing is undone at once. A text that [onChange] cannot use is dropped with the focus.
- * Typing that [input] does not allow has no effect. A field that [isRequired] is marked as an error while it is empty.
- */
 @Composable
 internal fun EditorTextField(
     value: String,

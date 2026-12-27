@@ -4,7 +4,6 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.toPainter
 import javax.imageio.ImageIO
 
-/** The image of the resource [name] as window icon, or the one of the editor if there is no [name]. */
 internal fun windowIcon(name: String?): Painter {
     val resource = name ?: "io/github/quillraven/kfgeditor/default_icon.png"
     val url = requireNotNull(Thread.currentThread().contextClassLoader.getResource(resource)) {
