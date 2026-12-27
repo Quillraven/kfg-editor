@@ -30,6 +30,17 @@ class StageViewStateTest {
     }
 
     @Test
+    fun `fractions of a scroll step add up`() {
+        repeat(3) { view.scrollBy(delta = 0.25f, speed = 1, sprite, Offset.Zero) }
+        assertFalse(view.isChanged)
+
+        view.scrollBy(delta = 0.25f, speed = 1, sprite, Offset.Zero)
+        assertEquals(5, view.zoom)
+        view.scrollBy(delta = -1f, speed = 4, sprite, Offset.Zero)
+        assertEquals(1, view.zoom)
+    }
+
+    @Test
     fun `a part of the sprite stays on the stage`() {
         view.moveBy(Offset(1000f, -1000f), sprite)
 

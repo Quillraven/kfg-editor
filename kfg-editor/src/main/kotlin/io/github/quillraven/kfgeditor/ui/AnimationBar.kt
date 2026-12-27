@@ -91,7 +91,8 @@ private fun TypeMenu(state: EditorState, obj: EditorObject, animations: Animatio
                         ) {
                             SpriteThumbnail(frames[frames.size / 2].sprite, Modifier.size(44.dp, 28.dp))
                             Text(type.toLabel(), Modifier.width(120.dp), fontWeight = FontWeight.SemiBold)
-                            MutedText("${frames.size} frames, ${frames.sumOf { it.millis }} ms", Modifier.weight(1f))
+                            val count = if (frames.size == 1) "1 frame" else "${frames.size} frames"
+                            MutedText("$count, ${frames.sumOf { it.millis }} ms", Modifier.weight(1f))
                             Coverage(obj, type, animations.directions)
                         }
                     },

@@ -31,6 +31,12 @@ private data class MonsterCfg(
 @Serializable
 private data class ChestCfg(val image: String, val worth: Int, val best: Drop, val drops: List<Drop>)
 
+@Serializable
+private data class StepCfg(val image: String, val time: Float)
+
+@Serializable
+private data class StepsCfg(val lives: Int, val steps: Map<Trait, List<StepCfg>>)
+
 class PropertiesTest {
     private val dir: File = Files.createTempDirectory("object-editor").toFile()
 
@@ -128,6 +134,25 @@ class PropertiesTest {
 
         loaded.save()
         assertEquals(true, "Worth 200" in dir.resolve("monster.cfg").readText())
+    }
+
+    @Test
+    fun `required values come before the missing images, which are one problem`() {
+        val project = kfgProject("Test", dir.path, dir.path, pixelsPerUnit = 1f) {
+            category<StepsCfg>("Heroes", "*.cfg") {
+                animations(StepsCfg::steps) {
+                    image { it.image }
+                    duration(StepCfg::time)
+                }
+            }
+        }
+        dir.resolve("hero.cfg").writeText(
+            """{ "steps": { "WIT": [{ "image": "a", "time": 1 }, { "image": "b", "time": 1 }] } }""",
+        )
+        val obj = project.load().objects.single()
+
+        val problems = obj.category.problemsOf(obj.content, hasSprite = { false }, size = null)
+        assertEquals(listOf("'lives' is required", "2 images are missing, e.g. a.png"), problems)
     }
 
     @Test

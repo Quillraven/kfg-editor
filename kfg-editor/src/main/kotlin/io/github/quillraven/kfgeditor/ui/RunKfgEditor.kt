@@ -185,7 +185,12 @@ internal fun EditorState.handleShortcut(event: KeyEvent): Boolean {
         Key.Spacebar -> togglePlaying()
         Key.DirectionLeft, Key.Comma -> pauseAt(frameIdx - 1)
         Key.DirectionRight, Key.Period -> pauseAt(frameIdx + 1)
-        Key.Escape -> selection.select(null)
+        Key.Escape -> {
+            selection.select(null)
+            // not consumed, because it also closes an open menu
+            return false
+        }
+
         else -> return false
     }
     return true

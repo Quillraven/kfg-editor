@@ -183,7 +183,8 @@ private fun NewObjectDialog(state: EditorState, category: Category<*>, close: ()
                 if (sprites.isEmpty()) {
                     MutedText("There is no image that a new object can be made of.")
                 } else {
-                    ImageGrid(sprites, selected = sprite, label = { it.removeSuffix("/idle_down_1") }) { sprite = it }
+                    val label = { image: String -> state.editing.newObjectImagePath(category, image) }
+                    ImageGrid(sprites, selected = sprite, label) { sprite = it }
                 }
                 problem?.let { Text(it, color = EditorTheme.colors.warning) }
             }

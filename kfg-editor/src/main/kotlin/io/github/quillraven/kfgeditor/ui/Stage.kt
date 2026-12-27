@@ -83,7 +83,7 @@ internal fun Stage(state: EditorState, settings: EditorSettings, obj: EditorObje
                     .onPointerEvent(PointerEventType.Scroll) { event ->
                         val speed = if (event.keyboardModifiers.isCtrlPressed) 4 else 1
                         val (position, scrollDelta) = event.changes.first()
-                        view.zoomBy(-scrollDelta.y.toInt() * speed, spriteSize, position - size.center.toOffset())
+                        view.scrollBy(-scrollDelta.y, speed, spriteSize, position - size.center.toOffset())
                     }
                     .onPointerEvent(PointerEventType.Move) { event ->
                         val movement = event.changes.first().positionChange()

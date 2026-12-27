@@ -27,6 +27,8 @@ internal class StageViewState {
 
     private var margin by mutableIntStateOf(0)
 
+    private var remainingScroll = 0f
+
     fun resize(stageSize: IntSize, margin: Int) {
         this.stageSize = stageSize
         this.margin = margin
@@ -57,7 +59,16 @@ internal class StageViewState {
         pan = limit(anchor - (anchor - pan) * (newZoom.toFloat() / oldZoom), size)
     }
 
+    /** Zooms by [speed] steps per whole [delta]. A touchpad scrolls by fractions of it, which add up. */
+    fun scrollBy(delta: Float, speed: Int, size: IntSize, anchor: Offset) {
+        val scroll = remainingScroll + delta
+        val steps = scroll.toInt()
+        remainingScroll = scroll - steps
+        if (steps != 0) zoomBy(steps * speed, size, anchor)
+    }
+
     fun reset() {
+        remainingScroll = 0f
         zoom = null
         pan = Offset.Zero
     }

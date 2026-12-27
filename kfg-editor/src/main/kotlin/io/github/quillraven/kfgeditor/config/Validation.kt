@@ -9,10 +9,14 @@ internal fun <T : Any> Category<T>.problemsOf(
     size: SpriteSize?,
 ): List<String> {
     val frames = content.animations.values.flatMap { it.values }.flatten()
-    val missing = (frames.map { it.sprite } + content.sprite).distinct().filterNot(hasSprite)
-        .map { "The image $it.png is missing" }
+    val sprites = (frames.map { it.sprite } + content.sprite).distinct().filterNot(hasSprite)
+    val missing = when (sprites.size) {
+        0 -> emptyList()
+        1 -> listOf("The image ${sprites.single()}.png is missing")
+        else -> listOf("${sprites.size} images are missing, e.g. ${sprites.first()}.png")
+    }
     // the other rules would judge placeholders
-    if (content.missing.isNotEmpty()) return missing + content.missing.map { "'$it' is required" }
+    if (content.missing.isNotEmpty()) return content.missing.map { "'$it' is required" } + missing
 
     val value = valueOf(content)
     val derived = try {

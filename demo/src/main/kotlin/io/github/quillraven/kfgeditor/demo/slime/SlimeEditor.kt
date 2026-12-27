@@ -81,9 +81,9 @@ private fun attackReach(cfg: SlimeCfg, size: SpriteSize?): Float {
 private fun experience(cfg: SlimeCfg): Int {
     val stats = cfg.stats
     val toughness = (stats[Stat.HEALTH] ?: 0f) + 10f * (stats[Stat.REGENERATION] ?: 0f)
-    val attackSeconds = cfg.attackFrames.maxOfOrNull { frames -> frames.sumOf { it.duration.toDouble() } } ?: 0.0
-    if (attackSeconds == 0.0) return toughness.roundToInt()
+    if (cfg.attackFrames.isEmpty()) return toughness.roundToInt()
 
+    val attackSeconds = cfg.attackFrames.map { frames -> frames.sumOf { it.duration.toDouble() } }.average()
     val damagePerSecond = (stats[Stat.DAMAGE] ?: 0f) / attackSeconds
     return (toughness + damagePerSecond * (1f + cfg.attackReach) * 5f).roundToInt()
 }

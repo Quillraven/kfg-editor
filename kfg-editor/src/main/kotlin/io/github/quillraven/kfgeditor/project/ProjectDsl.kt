@@ -340,7 +340,9 @@ public class CategoryBuilder<T : Any> @PublishedApi internal constructor(
         val field = newImageField()
         val matcher = FileSystems.getDefault().getPathMatcher("glob:$newFrom")
         return { name, sprite, sprites ->
-            newImagePath(sprite, sprites, matcher)?.let { NewObject(cfgFiles.replace("*", name), objectOf(field, it)) }
+            newImagePath(sprite, sprites, matcher)?.let {
+                NewObject(cfgFiles.replace("*", name), imagePath = it, objectOf(field, it))
+            }
         }
     }
 

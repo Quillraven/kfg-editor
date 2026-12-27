@@ -38,7 +38,13 @@ private val TRACK_HEIGHT = 16.dp
 @Composable
 internal fun Timeline(state: EditorState) {
     val (frames) = state
-    val roles = remember(frames) { frames.flatMap { it.shapes }.map { it.role }.distinct() }
+    // also the ones without a shape, so that adding the first shape does not resize the stage
+    val category = state.selected?.category
+    val roles = remember(category) {
+        category?.shapeRoles.orEmpty().filter { role ->
+            role.fields.any { it.owner == category?.animations?.frameDescriptor }
+        }
+    }
     val sprites = LocalSprites.current
     val bounds = remember(frames) { sprites.visibleBounds(frames.map { it.sprite }) }
 

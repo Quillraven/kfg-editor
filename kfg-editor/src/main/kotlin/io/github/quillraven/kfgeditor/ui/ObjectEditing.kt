@@ -310,6 +310,10 @@ internal class ObjectEditing(private val state: EditorState) {
         }
     }
 
+    /** The folder of the images or, for a single image, its path. */
+    fun newObjectImagePath(category: Category<*>, sprite: String): String =
+        category.newObject?.invoke(NEW_NAME, sprite, state.spriteNames)?.imagePath ?: sprite
+
     fun createObject(category: Category<*>, name: String, sprite: String): String? {
         if (category.needsName && !FILE_NAME.matches(name)) return "A name needs letters, digits, - or _"
         if (category.nameField != null && state.objectsOfAll(category).any { it.name == name }) {

@@ -80,4 +80,4 @@ internal class Category<T : Any>(
         get() = isNamedByFile || nameField != null
 }
 
-internal class NewObject(val file: String, val json: JsonObject)
+internal class NewObject(val file: String, val imagePath: String, val json: JsonObject)
